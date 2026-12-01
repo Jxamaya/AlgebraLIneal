@@ -1878,15 +1878,6 @@ const DOCUMENTS = [
   { id: 'Cuaderno', label: 'Cuaderno (vistos en clase)' }
 ];
 
-const QUICK_SEARCHES = [
-  'Teorema 1.31',
-  'Cramer',
-  'intercambiar renglones',
-  'Gram-Schmidt',
-  'rango nulidad',
-  'Wronskiano',
-  'inversa transpuesta'
-];
 
 // ============================================================================
 // 6. BÚSQUEDA (sin acentos, sin LaTeX y con números exactos: 1.3 ≠ 1.31)
@@ -2672,22 +2663,6 @@ function AlgebraTheoremFinder() {
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <span className={`text-xs ${textMuted}`}>Prueba:</span>
-                {QUICK_SEARCHES.map((q) => (
-                  <button
-                    key={q}
-                    onClick={() => {
-                      setSearchQuery(q);
-                      registerSearch(q);
-                    }}
-                    className={`px-2.5 py-1 rounded-lg border text-xs hover:border-blue-500 ${bgSubtle}`}
-                  >
-                    {q}
-                  </button>
-                ))}
-              </div>
-
               {/* Botón de orden */}
               <div className={`flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border ${bgSubtle}`}>
                 <div className="flex items-center gap-2 text-xs">
@@ -2771,21 +2746,6 @@ function AlgebraTheoremFinder() {
                 </button>
               )}
             </div>
-
-            {orderMode === 'class' && !hasFilters && (
-              <div
-                className={`p-3.5 rounded-xl border text-xs flex gap-2 ${
-                  darkMode ? 'bg-emerald-950/20 border-emerald-900/40 text-emerald-200' : 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                }`}
-              >
-                <NotebookPen className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>
-                  Orden y numeración del profesor según tu cuaderno del 30/NOV/2026 (hasta el Teorema 2.22). Las fichas marcadas como
-                  <strong>Deducido</strong> (Teoremas 1.1 y 2.5) no están escritas en tus apuntes: el 1.1 es una propuesta. Lo que todavía no aparece en el cuaderno se muestra al
-                  final en el orden de las diapositivas.
-                </span>
-              </div>
-            )}
 
             {totalShown === 0 ? (
               <div className={`rounded-2xl border p-10 text-center ${bgCard}`}>
