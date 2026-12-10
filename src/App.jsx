@@ -21,7 +21,8 @@ import {
   Presentation,
   NotebookPen,
   LayoutList,
-  Rows3
+  Rows3,
+  Calculator
 } from 'lucide-react';
 // ============================================================================
 // 1. RENDERIZADO MATEMÁTICO SEGURO CON KATEX
@@ -2093,6 +2094,558 @@ function usePersistentState(key, initial) {
 }
 
 // ============================================================================
+// CALCULADORA DE MATRICES (aritmética exacta con fracciones)
+// ============================================================================
+const bigAbs = (x) => (x < 0n ? -x : x);
+const bigGcd = (a, b) => {
+  a = bigAbs(a);
+  b = bigAbs(b);
+  while (b) [a, b] = [b, a % b];
+  return a || 1n;
+};
+
+class Frac {
+  constructor(n, d = 1n) {
+    if (d === 0n) throw new Error('División entre cero');
+    if (d < 0n) {
+      n = -n;
+      d = -d;
+    }
+    const g = bigGcd(n, d);
+    this.n = n / g;
+    this.d = d / g;
+  }
+  static of(v) {
+    return v instanceof Frac ? v : new Frac(BigInt(v), 1n);
+  }
+  add(o) {
+    return new Frac(this.n * o.d + o.n * this.d, this.d * o.d);
+  }
+  sub(o) {
+    return new Frac(this.n * o.d - o.n * this.d, this.d * o.d);
+  }
+  mul(o) {
+    return new Frac(this.n * o.n, this.d * o.d);
+  }
+  neg() {
+    return new Frac(-this.n, this.d);
+  }
+  isZero() {
+    return this.n === 0n;
+  }
+  isNeg() {
+    return this.n < 0n;
+  }
+  toString() {
+    return this.d === 1n ? `${this.n}` : `${this.n}/${this.d}`;
+  }
+  toLatex() {
+    if (this.d === 1n) return `${this.n}`;
+    const sign = this.n < 0n ? '-' : '';
+    return `${sign}\\frac{${bigAbs(this.n)}}{${this.d}}`;
+  }
+}
+
+const ZERO = new Frac(0n);
+const ONE = new Frac(1n);
+
+// Acepta enteros, decimales y fracciones: 3, -2, 0.5, -1/3, 2.5/4
+function parseFrac(raw) {
+  const s = String(raw ?? '').trim().replace(',', '.');
+  if (s === '' || s === '-' || s === '+') return ZERO;
+  const parseDec = (t) => {
+    if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(t)) return null;
+    const neg = t.startsWith('-');
+    const clean = t.replace(/^[-+]/, '');
+    const [int, dec = ''] = clean.split('.');
+    const n = BigInt((int || '0') + dec) * (neg ? -1n : 1n);
+    return new Frac(n, 10n ** BigInt(dec.length));
+  };
+  if (s.includes('/')) {
+    const [a, b] = s.split('/');
+    const fa = parseDec(a.trim());
+    const fb = parseDec(b.trim());
+    if (!fa || !fb || fb.isZero()) return null;
+    return fa.mul(new Frac(fb.d, fb.n));
+  }
+  return parseDec(s);
+}
+
+const fracMatrixToLatex = (M) =>
+  `\\begin{pmatrix} ${M.map((r) => r.map((x) => x.toLatex()).join(' & ')).join(' \\\\ ')} \\end{pmatrix}`;
+
+const paren = (f) => (f.isNeg() || f.d !== 1n ? `\\left(${f.toLatex()}\\right)` : f.toLatex());
+
+function matAdd(A, B, sign = 1) {
+  return A.map((r, i) => r.map((x, j) => (sign === 1 ? x.add(B[i][j]) : x.sub(B[i][j]))));
+}
+
+function matMul(A, B) {
+  const m = A.length;
+  const r = B.length;
+  const n = B[0].length;
+  return Array.from({ length: m }, (_, i) =>
+    Array.from({ length: n }, (_, j) => {
+      let s = ZERO;
+      for (let k = 0; k < r; k++) s = s.add(A[i][k].mul(B[k][j]));
+      return s;
+    })
+  );
+}
+
+const minorOf = (M, i, j) => M.filter((_, r) => r !== i).map((row) => row.filter((_, c) => c !== j));
+
+function detFrac(M) {
+  const n = M.length;
+  if (n === 1) return M[0][0];
+  if (n === 2) return M[0][0].mul(M[1][1]).sub(M[0][1].mul(M[1][0]));
+  // Eliminación gaussiana exacta (rápida para matrices grandes)
+  const A = M.map((r) => [...r]);
+  let det = ONE;
+  for (let c = 0; c < n; c++) {
+    let p = c;
+    while (p < n && A[p][c].isZero()) p++;
+    if (p === n) return ZERO;
+    if (p !== c) {
+      [A[p], A[c]] = [A[c], A[p]];
+      det = det.neg();
+    }
+    det = det.mul(A[c][c]);
+    const inv = new Frac(A[c][c].d, A[c][c].n);
+    for (let r = c + 1; r < n; r++) {
+      if (A[r][c].isZero()) continue;
+      const f = A[r][c].mul(inv);
+      A[r] = A[r].map((x, k) => x.sub(f.mul(A[c][k])));
+    }
+  }
+  return det;
+}
+
+const makeCells = (rows, cols, prev = []) =>
+  Array.from({ length: rows }, (_, i) => Array.from({ length: cols }, (_, j) => prev[i]?.[j] ?? '0'));
+
+const CALC_OPS = [
+  { id: 'ADD', label: 'A + B', needsB: true },
+  { id: 'SUB', label: 'A − B', needsB: true },
+  { id: 'MUL', label: 'A × B', needsB: true },
+  { id: 'DET', label: 'det(A)', needsB: false }
+];
+
+function MatrixEditor({ name, value, onChange, darkMode, bgSubtle, textMuted, accent }) {
+  const rows = value.length;
+  const cols = value[0].length;
+  const resize = (r, c) => onChange(makeCells(r, c, value));
+  const setCell = (i, j, v) => onChange(value.map((row, r) => row.map((x, c) => (r === i && c === j ? v : x))));
+  const sizes = [1, 2, 3, 4, 5, 6];
+  return (
+    <div className={`p-4 rounded-2xl border ${bgSubtle}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <span className={`text-sm font-bold ${accent}`}>Matriz {name}</span>
+        <div className="flex items-center gap-1.5 text-xs">
+          <select
+            aria-label={`Renglones de ${name}`}
+            value={rows}
+            onChange={(e) => resize(Number(e.target.value), cols)}
+            className={`rounded-lg border px-2 py-1 font-semibold ${bgSubtle}`}
+          >
+            {sizes.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+          <span className={textMuted}>×</span>
+          <select
+            aria-label={`Columnas de ${name}`}
+            value={cols}
+            onChange={(e) => resize(rows, Number(e.target.value))}
+            className={`rounded-lg border px-2 py-1 font-semibold ${bgSubtle}`}
+          >
+            {sizes.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+          <button
+            onClick={() => onChange(makeCells(rows, cols))}
+            title="Poner todo en cero"
+            className={`ml-1 px-2 py-1 rounded-lg border font-semibold ${bgSubtle} ${textMuted} hover:text-rose-500`}
+          >
+            Limpiar
+          </button>
+        </div>
+      </div>
+      <div className="overflow-x-auto">
+        <div className="inline-flex items-stretch gap-1.5 py-1">
+          <div className={`w-2 border-l-2 border-t-2 border-b-2 rounded-l-md ${darkMode ? 'border-slate-400' : 'border-slate-500'}`} />
+          <div className="space-y-1.5">
+            {value.map((row, i) => (
+              <div key={i} className="flex gap-1.5">
+                {row.map((cell, j) => {
+                  const bad = parseFrac(cell) === null;
+                  return (
+                    <input
+                      key={j}
+                      inputMode="text"
+                      aria-label={`${name}${i + 1}${j + 1}`}
+                      value={cell}
+                      onFocus={(e) => e.target.select()}
+                      onChange={(e) => setCell(i, j, e.target.value)}
+                      className={`w-14 h-10 text-center rounded-lg border font-mono text-sm font-semibold focus:outline-none focus:ring-2 ${
+                        bad
+                          ? 'border-rose-500 focus:ring-rose-400'
+                          : darkMode
+                          ? 'bg-slate-900 border-slate-700 text-white focus:ring-blue-500'
+                          : 'bg-white border-slate-300 text-slate-900 focus:ring-blue-500'
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+          <div className={`w-2 border-r-2 border-t-2 border-b-2 rounded-r-md ${darkMode ? 'border-slate-400' : 'border-slate-500'}`} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MatrixCalculator({ darkMode, bgCard, bgSubtle, textMuted, accentText, chip, openTheorem }) {
+  const [op, setOp] = usePersistentState('algebra_calc_op', 'MUL');
+  const [A, setA] = usePersistentState('algebra_calc_A', [
+    ['1', '2', '-1'],
+    ['0', '3', '4']
+  ]);
+  const [B, setB] = usePersistentState('algebra_calc_B', [
+    ['2', '1'],
+    ['-1', '0'],
+    ['3', '5']
+  ]);
+  const [selectedCell, setSelectedCell] = useState(null);
+  const [copied, setCopied] = useState(false);
+
+  const opInfo = CALC_OPS.find((o) => o.id === op) || CALC_OPS[0];
+
+  useEffect(() => setSelectedCell(null), [A, B, op]);
+
+  const result = useMemo(() => {
+    const pa = A.map((r) => r.map(parseFrac));
+    const pb = B.map((r) => r.map(parseFrac));
+    if (pa.flat().some((x) => x === null)) return { error: 'Hay una entrada no válida en A (marcada en rojo).' };
+    if (opInfo.needsB && pb.flat().some((x) => x === null))
+      return { error: 'Hay una entrada no válida en B (marcada en rojo).' };
+    const m = pa.length;
+    const n = pa[0].length;
+    const p = pb.length;
+    const q = pb[0].length;
+
+    if (op === 'ADD' || op === 'SUB') {
+      if (m !== p || n !== q)
+        return {
+          error: `Para ${op === 'ADD' ? 'sumar' : 'restar'}, A y B deben ser del mismo tamaño. A es ${m}×${n} y B es ${p}×${q}.`,
+          theorems: ['def-matriz-traza']
+        };
+      return {
+        matrix: matAdd(pa, pb, op === 'ADD' ? 1 : -1),
+        size: `${m}×${n}`,
+        rule: `$(A ${op === 'ADD' ? '+' : '-'} B)_{ij} = a_{ij} ${op === 'ADD' ? '+' : '-'} b_{ij}$`,
+        pa,
+        pb,
+        theorems: ['def-matriz-traza', 'teo-1-2']
+      };
+    }
+
+    if (op === 'MUL') {
+      if (n !== p)
+        return {
+          error: `Para multiplicar AB, el número de columnas de A (${n}) debe ser igual al número de renglones de B (${p}). A es ${m}×${n} y B es ${p}×${q}.`,
+          theorems: ['def-matriz-traza']
+        };
+      return {
+        matrix: matMul(pa, pb),
+        size: `${m}×${q}`,
+        rule: `$(AB)_{ij} = \\sum_{k=1}^{${n}} a_{ik}b_{kj}$`,
+        pa,
+        pb,
+        theorems: ['def-matriz-traza', 'teo-1-2', ...(m === n && p === q ? ['teo-1-32'] : [])]
+      };
+    }
+
+    // Determinante
+    if (m !== n) return { error: `El determinante solo existe para matrices cuadradas. A es ${m}×${n}.` };
+    const det = detFrac(pa);
+    const steps = [];
+    if (n === 1) {
+      steps.push(`$\\det(A) = ${pa[0][0].toLatex()}$`);
+    } else if (n === 2) {
+      const [[a, b], [c, d]] = pa;
+      steps.push(
+        `$\\det(A) = ad - bc = ${paren(a)} \\cdot ${paren(d)} - ${paren(b)} \\cdot ${paren(c)} = ${a.mul(d).toLatex()} - ${paren(
+          b.mul(c)
+        )} = ${det.toLatex()}$`
+      );
+    } else {
+      steps.push('Desarrollo por cofactores a lo largo del renglón 1: $\\det(A) = \\sum_{j=1}^{n} a_{1j}C_{1j}$, con $C_{1j} = (-1)^{1+j}M_{1j}$.');
+      const terms = pa[0].map((a1j, j) => {
+        const Mij = detFrac(minorOf(pa, 0, j));
+        const sign = j % 2 === 0 ? ONE : ONE.neg();
+        return { j: j + 1, a1j, Mij, C: sign.mul(Mij), value: a1j.mul(sign.mul(Mij)) };
+      });
+      terms.forEach((t) => {
+        steps.push(
+          `$a_{1${t.j}} = ${t.a1j.toLatex()}$, $M_{1${t.j}} = ${t.Mij.toLatex()}$, $C_{1${t.j}} = ${t.C.toLatex()}$ $\\Rightarrow$ $a_{1${t.j}}C_{1${t.j}} = ${t.value.toLatex()}$`
+        );
+      });
+      steps.push(
+        `$\\det(A) = ${terms.map((t) => paren(t.value)).join(' + ')} = ${det.toLatex()}$`
+      );
+    }
+    const isTriangular =
+      pa.every((r, i) => r.every((x, j) => j >= i || x.isZero())) ||
+      pa.every((r, i) => r.every((x, j) => j <= i || x.isZero()));
+    const hints = [];
+    if (pa.some((r) => r.every((x) => x.isZero())) || pa[0].some((_, j) => pa.every((r) => r[j].isZero())))
+      hints.push({ id: 'teo-1-21', text: 'Tiene un renglón o columna de ceros, por eso det(A) = 0.' });
+    if (n > 1 && isTriangular)
+      hints.push({ id: 'teo-1-23', text: 'Es triangular: det(A) es el producto de su diagonal.' });
+    return {
+      det,
+      steps,
+      hints,
+      invertible: !det.isZero(),
+      theorems: ['def-cofactor-adjunta', 'teo-1-31', ...(n > 1 && isTriangular ? ['teo-1-23'] : [])]
+    };
+  }, [A, B, op]);
+
+  const copyLatex = async () => {
+    const text = result.matrix ? fracMatrixToLatex(result.matrix) : result.det ? result.det.toLatex() : '';
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {}
+  };
+
+  const cellDetail = (() => {
+    if (!selectedCell || !result.matrix) return null;
+    const [i, j] = selectedCell;
+    const { pa, pb } = result;
+    if (op === 'MUL') {
+      const terms = pa[i].map((a, k) => `${paren(a)} \\cdot ${paren(pb[k][j])}`).join(' + ');
+      return `$(AB)_{${i + 1}${j + 1}} = ${terms} = ${result.matrix[i][j].toLatex()}$  (renglón ${i + 1} de A por columna ${
+        j + 1
+      } de B)`;
+    }
+    const s = op === 'ADD' ? '+' : '-';
+    return `$(A ${s} B)_{${i + 1}${j + 1}} = ${paren(pa[i][j])} ${s} ${paren(pb[i][j])} = ${result.matrix[i][j].toLatex()}$`;
+  })();
+
+  const theoremChips = (ids) =>
+    ids
+      .map((id) => SLIDE_ORDERED.find((k) => k.id === id))
+      .filter(Boolean)
+      .map((t) => {
+        const info = CLASS_INFO[t.id];
+        return (
+          <button
+            key={t.id}
+            onClick={() => openTheorem(t.id)}
+            className={`px-3 py-1.5 rounded-xl border text-xs text-left hover:border-blue-500 ${bgSubtle}`}
+          >
+            <strong>{info ? info.classNumber : t.number}</strong> · <MathText text={t.title} />
+          </button>
+        );
+      });
+
+  return (
+    <div className="space-y-5">
+      <section className={`rounded-2xl border p-4 sm:p-5 space-y-4 ${bgCard}`}>
+        <div>
+          <h2 className="text-lg font-bold">Calculadora de matrices</h2>
+          <p className={`text-xs mt-0.5 ${textMuted}`}>
+            Escribe enteros, decimales o fracciones (por ejemplo <code>-3</code>, <code>0.5</code>, <code>2/3</code>). Los
+            resultados se dan exactos, en fracciones.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`text-xs ${textMuted}`}>Operación</span>
+          {CALC_OPS.map((o) => (
+            <button key={o.id} onClick={() => setOp(o.id)} className={chip(op === o.id)}>
+              {o.label}
+            </button>
+          ))}
+        </div>
+
+        <div className={`grid gap-4 ${opInfo.needsB ? 'lg:grid-cols-2' : ''}`}>
+          <MatrixEditor
+            name="A"
+            value={A}
+            onChange={setA}
+            darkMode={darkMode}
+            bgSubtle={bgSubtle}
+            textMuted={textMuted}
+            accent={accentText}
+          />
+          {opInfo.needsB && (
+            <MatrixEditor
+              name="B"
+              value={B}
+              onChange={setB}
+              darkMode={darkMode}
+              bgSubtle={bgSubtle}
+              textMuted={textMuted}
+              accent={accentText}
+            />
+          )}
+        </div>
+
+        {opInfo.needsB && (
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => {
+                const a = A;
+                setA(B);
+                setB(a);
+              }}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold ${bgSubtle} hover:border-blue-500`}
+            >
+              <ArrowUpDown className="w-3.5 h-3.5" />
+              Intercambiar A y B
+            </button>
+          </div>
+        )}
+      </section>
+
+      <section className={`rounded-2xl border p-4 sm:p-5 space-y-4 ${bgCard}`}>
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-sm font-bold uppercase tracking-wider">Resultado</h3>
+          {!result.error && (
+            <div className="flex flex-wrap gap-2">
+              {result.matrix && (
+                <button
+                  onClick={() => setA(result.matrix.map((r) => r.map((x) => x.toString())))}
+                  className={`px-3 py-1.5 rounded-xl border text-xs font-semibold ${bgSubtle} hover:border-blue-500`}
+                >
+                  Usar como A
+                </button>
+              )}
+              <button
+                onClick={copyLatex}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold ${bgSubtle} hover:border-blue-500`}
+              >
+                {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                {copied ? 'Copiado' : 'Copiar LaTeX'}
+              </button>
+            </div>
+          )}
+        </div>
+
+        {result.error ? (
+          <div
+            className={`p-4 rounded-xl border text-sm flex gap-2 ${
+              darkMode ? 'bg-rose-950/20 border-rose-900/40 text-rose-200' : 'bg-rose-50 border-rose-200 text-rose-900'
+            }`}
+          >
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{result.error}</span>
+          </div>
+        ) : result.matrix ? (
+          <div className="space-y-3">
+            <p className={`text-xs ${textMuted}`}>
+              Tamaño del resultado: <strong>{result.size}</strong> · <MathText text={result.rule} />
+            </p>
+            <div className="overflow-x-auto">
+              <div className="inline-flex items-stretch gap-1.5 py-1">
+                <span className="self-center font-bold text-sm mr-2">
+                  {opInfo.label.replace('×', '')} =
+                </span>
+                <div className={`w-2 border-l-2 border-t-2 border-b-2 rounded-l-md ${darkMode ? 'border-slate-400' : 'border-slate-500'}`} />
+                <div className="space-y-1">
+                  {result.matrix.map((row, i) => (
+                    <div key={i} className="flex gap-1">
+                      {row.map((x, j) => {
+                        const sel = selectedCell && selectedCell[0] === i && selectedCell[1] === j;
+                        return (
+                          <button
+                            key={j}
+                            onClick={() => setSelectedCell(sel ? null : [i, j])}
+                            title="Ver cómo se calculó"
+                            className={`min-w-[3.5rem] h-10 px-2 rounded-lg text-sm font-semibold transition-colors ${
+                              sel
+                                ? 'bg-blue-700 text-white'
+                                : darkMode
+                                ? 'hover:bg-slate-800'
+                                : 'hover:bg-blue-50'
+                            }`}
+                          >
+                            <MathText text={`$${x.toLatex()}$`} />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
+                <div className={`w-2 border-r-2 border-t-2 border-b-2 rounded-r-md ${darkMode ? 'border-slate-400' : 'border-slate-500'}`} />
+              </div>
+            </div>
+            <div className={`p-3 rounded-xl border text-sm ${bgSubtle}`}>
+              {cellDetail ? (
+                <MathText text={cellDetail} />
+              ) : (
+                <span className={textMuted}>Toca una entrada del resultado para ver cómo se calculó.</span>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-baseline gap-3">
+              <span className="text-2xl font-bold">
+                <MathText text={`$\\det(A) = ${result.det.toLatex()}$`} />
+              </span>
+              <span
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${
+                  result.invertible
+                    ? darkMode
+                      ? 'bg-emerald-900/40 text-emerald-300'
+                      : 'bg-emerald-50 text-emerald-700'
+                    : darkMode
+                    ? 'bg-amber-900/40 text-amber-300'
+                    : 'bg-amber-50 text-amber-700'
+                }`}
+              >
+                {result.invertible ? 'det ≠ 0 → A es invertible' : 'det = 0 → A no es invertible'}
+              </span>
+            </div>
+            <div className={`p-4 rounded-xl border text-sm space-y-2 ${bgSubtle}`}>
+              <h4 className={`text-xs font-bold uppercase tracking-wider ${textMuted}`}>Desarrollo</h4>
+              {result.steps.map((s, i) => (
+                <p key={i}>
+                  <MathText text={s} />
+                </p>
+              ))}
+            </div>
+            {result.hints.map((h) => (
+              <p key={h.id} className={`text-xs ${accentText}`}>
+                💡 {h.text}
+              </p>
+            ))}
+          </div>
+        )}
+
+        {result.theorems?.length > 0 && (
+          <div>
+            <h4 className={`text-xs font-bold uppercase tracking-wider mb-2 ${textMuted}`}>Teoremas que respaldan esta operación</h4>
+            <div className="flex flex-wrap gap-2">{theoremChips(result.theorems)}</div>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+// ============================================================================
 // 8. COMPONENTE PRINCIPAL: BUSCADOR DE TEOREMAS
 // ============================================================================
 function AlgebraTheoremFinder() {
@@ -2576,6 +3129,7 @@ function AlgebraTheoremFinder() {
 
   const tabs = [
     { id: 'theorems', label: 'Teoremas', icon: BookOpen },
+    { id: 'calc', label: 'Calculadora', icon: Calculator },
     { id: 'saved', label: 'Guardados', icon: Bookmark, badge: savedIds.length },
     { id: 'history', label: 'Historial', icon: History }
   ];
@@ -2770,6 +3324,18 @@ function AlgebraTheoremFinder() {
               ))
             )}
           </>
+        )}
+
+        {activeTab === 'calc' && (
+          <MatrixCalculator
+            darkMode={darkMode}
+            bgCard={bgCard}
+            bgSubtle={bgSubtle}
+            textMuted={textMuted}
+            accentText={accentText}
+            chip={chip}
+            openTheorem={openTheorem}
+          />
         )}
 
         {activeTab === 'saved' && (
