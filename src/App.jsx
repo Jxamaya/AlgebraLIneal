@@ -2222,82 +2222,149 @@ function detFrac(M) {
 }
 
 const makeCells = (rows, cols, prev = []) =>
-  Array.from({ length: rows }, (_, i) => Array.from({ length: cols }, (_, j) => prev[i]?.[j] ?? '0'));
+  Array.from({ length: rows }, (_, i) => Array.from({ length: cols }, (_, j) => prev[i]?.[j] ?? ''));
 
 const CALC_OPS = [
-  { id: 'ADD', label: 'A + B', needsB: true },
-  { id: 'SUB', label: 'A − B', needsB: true },
-  { id: 'MUL', label: 'A × B', needsB: true },
-  { id: 'DET', label: 'det(A)', needsB: false }
+  { id: 'ADD', label: 'Suma de matrices', title: 'Suma de matrices', symbol: '+', needsB: true },
+  { id: 'SUB', label: 'Resta de matrices', title: 'Resta de matrices', symbol: '−', needsB: true },
+  { id: 'MUL', label: 'Multiplicación', title: 'Multiplicación de matrices', symbol: '×', needsB: true },
+  { id: 'SCALE', label: 'Por escalar', title: 'Multiplicación por escalar', symbol: '·', needsB: false, needsK: true },
+  { id: 'DET', label: 'Determinante', title: 'Determinante', symbol: 'det', needsB: false }
 ];
 
-function MatrixEditor({ name, value, onChange, darkMode, bgSubtle, textMuted, accent }) {
+const MAX_SIZE = 8;
+
+// Editor de matriz con teclado:
+//   Espacio → siguiente casilla; al final del renglón agrega una columna
+//   Enter   → baja al siguiente renglón; en el último agrega un renglón
+//   Borrar en una casilla vacía → si su columna/renglón final está vacío, lo quita
+//   Flechas → moverse entre casillas
+function MatrixEditor({ name, value, onChange, darkMode, textMuted, accentText }) {
   const rows = value.length;
   const cols = value[0].length;
-  const resize = (r, c) => onChange(makeCells(r, c, value));
-  const setCell = (i, j, v) => onChange(value.map((row, r) => row.map((x, c) => (r === i && c === j ? v : x))));
-  const sizes = [1, 2, 3, 4, 5, 6];
+  const pending = useRef(null);
+
+  useEffect(() => {
+    if (!pending.current) return;
+    const [i, j] = pending.current;
+    pending.current = null;
+    const el = document.querySelector(`[data-cell="${name}-${i}-${j}"]`);
+    if (el) {
+      el.focus();
+      el.select?.();
+    }
+  });
+
+  const focusCell = (i, j) => {
+    pending.current = [i, j];
+    const el = document.querySelector(`[data-cell="${name}-${i}-${j}"]`);
+    if (el) {
+      pending.current = null;
+      el.focus();
+      el.select?.();
+    }
+  };
+
+  const resize = (r, c, focus, base = value) => {
+    const nr = Math.max(1, Math.min(MAX_SIZE, r));
+    const nc = Math.max(1, Math.min(MAX_SIZE, c));
+    onChange(makeCells(nr, nc, base));
+    if (focus) pending.current = [Math.min(focus[0], nr - 1), Math.min(focus[1], nc - 1)];
+  };
+
+  const withCell = (i, j, v) => value.map((row, r) => row.map((x, c) => (r === i && c === j ? v : x)));
+
+  const isEmpty = (s) => String(s).trim() === '';
+
+  // Espacio: siguiente casilla; al final del renglón agrega una columna
+  const spaceAction = (i, j, base = value) => {
+    if (j < cols - 1) {
+      if (base !== value) onChange(base);
+      focusCell(i, j + 1);
+    } else if (cols < MAX_SIZE) resize(rows, cols + 1, [i, j + 1], base);
+    else if (base !== value) onChange(base);
+  };
+
+  // En celulares algunos teclados no avisan la tecla Espacio: se detecta en el texto
+  const onCellChange = (i, j, raw) => {
+    if (/\s/.test(raw)) spaceAction(i, j, withCell(i, j, raw.replace(/\s/g, '')));
+    else onChange(withCell(i, j, raw));
+  };
+
+  const onKey = (e, i, j) => {
+    if (e.key === ' ') {
+      e.preventDefault();
+      spaceAction(i, j);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (i < rows - 1) focusCell(i + 1, 0);
+      else if (rows < MAX_SIZE) resize(rows + 1, cols, [i + 1, 0]);
+    } else if (e.key === 'Backspace' && isEmpty(value[i][j])) {
+      const colEmpty = j === cols - 1 && cols > 1 && value.every((r) => isEmpty(r[j]));
+      const rowEmpty = i === rows - 1 && rows > 1 && value[i].every(isEmpty);
+      if (colEmpty) {
+        e.preventDefault();
+        resize(rows, cols - 1, [i, j - 1]);
+      } else if (rowEmpty) {
+        e.preventDefault();
+        resize(rows - 1, cols, [i - 1, cols - 1]);
+      } else if (j > 0) {
+        e.preventDefault();
+        focusCell(i, j - 1);
+      } else if (i > 0) {
+        e.preventDefault();
+        focusCell(i - 1, cols - 1);
+      }
+    } else if (e.key === 'ArrowRight' && e.target.selectionStart === String(value[i][j]).length && j < cols - 1) {
+      e.preventDefault();
+      focusCell(i, j + 1);
+    } else if (e.key === 'ArrowLeft' && e.target.selectionStart === 0 && j > 0) {
+      e.preventDefault();
+      focusCell(i, j - 1);
+    } else if (e.key === 'ArrowDown' && i < rows - 1) {
+      e.preventDefault();
+      focusCell(i + 1, j);
+    } else if (e.key === 'ArrowUp' && i > 0) {
+      e.preventDefault();
+      focusCell(i - 1, j);
+    }
+  };
+
+  const stepBtn = `w-7 h-7 rounded-lg border text-sm font-bold leading-none disabled:opacity-30 ${
+    darkMode ? 'border-slate-700 hover:bg-slate-800' : 'border-slate-200 hover:bg-blue-50'
+  }`;
+  const bracket = darkMode ? 'border-blue-400' : 'border-blue-700';
+
   return (
-    <div className={`p-4 rounded-2xl border ${bgSubtle}`}>
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <span className={`text-sm font-bold ${accent}`}>Matriz {name}</span>
-        <div className="flex items-center gap-1.5 text-xs">
-          <select
-            aria-label={`Renglones de ${name}`}
-            value={rows}
-            onChange={(e) => resize(Number(e.target.value), cols)}
-            className={`rounded-lg border px-2 py-1 font-semibold ${bgSubtle}`}
-          >
-            {sizes.map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-          <span className={textMuted}>×</span>
-          <select
-            aria-label={`Columnas de ${name}`}
-            value={cols}
-            onChange={(e) => resize(rows, Number(e.target.value))}
-            className={`rounded-lg border px-2 py-1 font-semibold ${bgSubtle}`}
-          >
-            {sizes.map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-          <button
-            onClick={() => onChange(makeCells(rows, cols))}
-            title="Poner todo en cero"
-            className={`ml-1 px-2 py-1 rounded-lg border font-semibold ${bgSubtle} ${textMuted} hover:text-rose-500`}
-          >
-            Limpiar
-          </button>
-        </div>
-      </div>
-      <div className="overflow-x-auto">
-        <div className="inline-flex items-stretch gap-1.5 py-1">
-          <div className={`w-2 border-l-2 border-t-2 border-b-2 rounded-l-md ${darkMode ? 'border-slate-400' : 'border-slate-500'}`} />
-          <div className="space-y-1.5">
+    <div className={`rounded-2xl border p-4 ${darkMode ? 'bg-slate-800/50 border-slate-700' : 'bg-blue-50/40 border-blue-100'}`}>
+      <div className="flex items-center gap-3 overflow-x-auto py-1">
+        <span className={`text-3xl font-extrabold shrink-0 ${accentText}`}>{name} =</span>
+        <div className="inline-flex items-stretch gap-2">
+          <div className={`w-2.5 border-l-[3px] border-t-[3px] border-b-[3px] rounded-l-lg ${bracket}`} />
+          <div className="space-y-2 py-1">
             {value.map((row, i) => (
-              <div key={i} className="flex gap-1.5">
+              <div key={i} className="flex gap-2">
                 {row.map((cell, j) => {
                   const bad = parseFrac(cell) === null;
                   return (
                     <input
                       key={j}
+                      data-cell={`${name}-${i}-${j}`}
                       inputMode="text"
+                      enterKeyHint="next"
+                      autoComplete="off"
                       aria-label={`${name}${i + 1}${j + 1}`}
+                      placeholder="0"
                       value={cell}
                       onFocus={(e) => e.target.select()}
-                      onChange={(e) => setCell(i, j, e.target.value)}
-                      className={`w-14 h-10 text-center rounded-lg border font-mono text-sm font-semibold focus:outline-none focus:ring-2 ${
+                      onChange={(e) => onCellChange(i, j, e.target.value)}
+                      onKeyDown={(e) => onKey(e, i, j)}
+                      className={`w-16 h-12 text-center rounded-xl border-2 font-mono text-base font-semibold transition-colors focus:outline-none ${
                         bad
-                          ? 'border-rose-500 focus:ring-rose-400'
+                          ? 'border-rose-500 bg-rose-50 text-rose-700'
                           : darkMode
-                          ? 'bg-slate-900 border-slate-700 text-white focus:ring-blue-500'
-                          : 'bg-white border-slate-300 text-slate-900 focus:ring-blue-500'
+                          ? 'bg-slate-900 border-slate-700 text-white placeholder:text-slate-600 focus:border-blue-400'
+                          : 'bg-white border-blue-100 text-slate-900 placeholder:text-slate-300 focus:border-blue-600'
                       }`}
                     />
                   );
@@ -2305,30 +2372,57 @@ function MatrixEditor({ name, value, onChange, darkMode, bgSubtle, textMuted, ac
               </div>
             ))}
           </div>
-          <div className={`w-2 border-r-2 border-t-2 border-b-2 rounded-r-md ${darkMode ? 'border-slate-400' : 'border-slate-500'}`} />
+          <div className={`w-2.5 border-r-[3px] border-t-[3px] border-b-[3px] rounded-r-lg ${bracket}`} />
         </div>
+      </div>
+
+      <div className={`mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs ${textMuted}`}>
+        <span className="font-semibold">
+          Tamaño {rows}×{cols}
+        </span>
+        <span className="inline-flex items-center gap-1">
+          Renglones
+          <button className={stepBtn} disabled={rows <= 1} onClick={() => resize(rows - 1, cols)} aria-label={`Quitar renglón a ${name}`}>
+            −
+          </button>
+          <button className={stepBtn} disabled={rows >= MAX_SIZE} onClick={() => resize(rows + 1, cols)} aria-label={`Agregar renglón a ${name}`}>
+            +
+          </button>
+        </span>
+        <span className="inline-flex items-center gap-1">
+          Columnas
+          <button className={stepBtn} disabled={cols <= 1} onClick={() => resize(rows, cols - 1)} aria-label={`Quitar columna a ${name}`}>
+            −
+          </button>
+          <button className={stepBtn} disabled={cols >= MAX_SIZE} onClick={() => resize(rows, cols + 1)} aria-label={`Agregar columna a ${name}`}>
+            +
+          </button>
+        </span>
+        <button onClick={() => onChange(makeCells(rows, cols).map((r) => r.map(() => '')))} className="font-semibold hover:text-rose-500">
+          Limpiar
+        </button>
       </div>
     </div>
   );
 }
 
-function MatrixCalculator({ darkMode, bgCard, bgSubtle, textMuted, accentText, chip, openTheorem }) {
-  const [op, setOp] = usePersistentState('algebra_calc_op', 'MUL');
+function MatrixCalculator({ darkMode, bgCard, bgSubtle, textMuted, accentText, openTheorem }) {
+  const [op, setOp] = usePersistentState('algebra_calc_op', 'ADD');
   const [A, setA] = usePersistentState('algebra_calc_A', [
-    ['1', '2', '-1'],
-    ['0', '3', '4']
+    ['', ''],
+    ['', '']
   ]);
   const [B, setB] = usePersistentState('algebra_calc_B', [
-    ['2', '1'],
-    ['-1', '0'],
-    ['3', '5']
+    ['', ''],
+    ['', '']
   ]);
+  const [k, setK] = usePersistentState('algebra_calc_k', '2');
   const [selectedCell, setSelectedCell] = useState(null);
   const [copied, setCopied] = useState(false);
 
   const opInfo = CALC_OPS.find((o) => o.id === op) || CALC_OPS[0];
 
-  useEffect(() => setSelectedCell(null), [A, B, op]);
+  useEffect(() => setSelectedCell(null), [A, B, op, k]);
 
   const result = useMemo(() => {
     const pa = A.map((r) => r.map(parseFrac));
@@ -2353,6 +2447,19 @@ function MatrixCalculator({ darkMode, bgCard, bgSubtle, textMuted, accentText, c
         rule: `$(A ${op === 'ADD' ? '+' : '-'} B)_{ij} = a_{ij} ${op === 'ADD' ? '+' : '-'} b_{ij}$`,
         pa,
         pb,
+        theorems: ['def-matriz-traza', 'teo-1-2']
+      };
+    }
+
+    if (op === 'SCALE') {
+      const kk = parseFrac(k);
+      if (kk === null) return { error: 'El escalar k no es un número válido.' };
+      return {
+        matrix: pa.map((r) => r.map((x) => kk.mul(x))),
+        size: `${m}×${n}`,
+        rule: `$(kA)_{ij} = k\\,a_{ij}$ con $k = ${kk.toLatex()}$`,
+        pa,
+        k: kk,
         theorems: ['def-matriz-traza', 'teo-1-2']
       };
     }
@@ -2398,9 +2505,7 @@ function MatrixCalculator({ darkMode, bgCard, bgSubtle, textMuted, accentText, c
           `$a_{1${t.j}} = ${t.a1j.toLatex()}$, $M_{1${t.j}} = ${t.Mij.toLatex()}$, $C_{1${t.j}} = ${t.C.toLatex()}$ $\\Rightarrow$ $a_{1${t.j}}C_{1${t.j}} = ${t.value.toLatex()}$`
         );
       });
-      steps.push(
-        `$\\det(A) = ${terms.map((t) => paren(t.value)).join(' + ')} = ${det.toLatex()}$`
-      );
+      steps.push(`$\\det(A) = ${terms.map((t) => paren(t.value)).join(' + ')} = ${det.toLatex()}$`);
     }
     const isTriangular =
       pa.every((r, i) => r.every((x, j) => j >= i || x.isZero())) ||
@@ -2408,8 +2513,7 @@ function MatrixCalculator({ darkMode, bgCard, bgSubtle, textMuted, accentText, c
     const hints = [];
     if (pa.some((r) => r.every((x) => x.isZero())) || pa[0].some((_, j) => pa.every((r) => r[j].isZero())))
       hints.push({ id: 'teo-1-21', text: 'Tiene un renglón o columna de ceros, por eso det(A) = 0.' });
-    if (n > 1 && isTriangular)
-      hints.push({ id: 'teo-1-23', text: 'Es triangular: det(A) es el producto de su diagonal.' });
+    if (n > 1 && isTriangular) hints.push({ id: 'teo-1-23', text: 'Es triangular: det(A) es el producto de su diagonal.' });
     return {
       det,
       steps,
@@ -2417,7 +2521,7 @@ function MatrixCalculator({ darkMode, bgCard, bgSubtle, textMuted, accentText, c
       invertible: !det.isZero(),
       theorems: ['def-cofactor-adjunta', 'teo-1-31', ...(n > 1 && isTriangular ? ['teo-1-23'] : [])]
     };
-  }, [A, B, op]);
+  }, [A, B, op, k]);
 
   const copyLatex = async () => {
     const text = result.matrix ? fracMatrixToLatex(result.matrix) : result.det ? result.det.toLatex() : '';
@@ -2433,10 +2537,13 @@ function MatrixCalculator({ darkMode, bgCard, bgSubtle, textMuted, accentText, c
     const [i, j] = selectedCell;
     const { pa, pb } = result;
     if (op === 'MUL') {
-      const terms = pa[i].map((a, k) => `${paren(a)} \\cdot ${paren(pb[k][j])}`).join(' + ');
+      const terms = pa[i].map((a, kk) => `${paren(a)} \\cdot ${paren(pb[kk][j])}`).join(' + ');
       return `$(AB)_{${i + 1}${j + 1}} = ${terms} = ${result.matrix[i][j].toLatex()}$  (renglón ${i + 1} de A por columna ${
         j + 1
       } de B)`;
+    }
+    if (op === 'SCALE') {
+      return `$(kA)_{${i + 1}${j + 1}} = ${paren(result.k)} \\cdot ${paren(pa[i][j])} = ${result.matrix[i][j].toLatex()}$`;
     }
     const s = op === 'ADD' ? '+' : '-';
     return `$(A ${s} B)_{${i + 1}${j + 1}} = ${paren(pa[i][j])} ${s} ${paren(pb[i][j])} = ${result.matrix[i][j].toLatex()}$`;
@@ -2444,7 +2551,7 @@ function MatrixCalculator({ darkMode, bgCard, bgSubtle, textMuted, accentText, c
 
   const theoremChips = (ids) =>
     ids
-      .map((id) => SLIDE_ORDERED.find((k) => k.id === id))
+      .map((id) => SLIDE_ORDERED.find((x) => x.id === id))
       .filter(Boolean)
       .map((t) => {
         const info = CLASS_INFO[t.id];
@@ -2459,188 +2566,234 @@ function MatrixCalculator({ darkMode, bgCard, bgSubtle, textMuted, accentText, c
         );
       });
 
+  const resultLabel = { ADD: 'A + B', SUB: 'A − B', MUL: 'AB', SCALE: 'kA' }[op];
+  const bracket = darkMode ? 'border-slate-400' : 'border-slate-500';
+  const operatorBadge = (sym) => (
+    <div className="flex justify-center">
+      <span
+        className={`w-11 h-11 rounded-full flex items-center justify-center text-2xl font-bold ${
+          darkMode ? 'bg-slate-800 text-blue-300' : 'bg-blue-50 text-blue-700'
+        }`}
+      >
+        {sym}
+      </span>
+    </div>
+  );
+
   return (
-    <div className="space-y-5">
-      <section className={`rounded-2xl border p-4 sm:p-5 space-y-4 ${bgCard}`}>
-        <div>
-          <h2 className="text-lg font-bold">Calculadora de matrices</h2>
-          <p className={`text-xs mt-0.5 ${textMuted}`}>
-            Escribe enteros, decimales o fracciones (por ejemplo <code>-3</code>, <code>0.5</code>, <code>2/3</code>). Los
-            resultados se dan exactos, en fracciones.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={`text-xs ${textMuted}`}>Operación</span>
-          {CALC_OPS.map((o) => (
-            <button key={o.id} onClick={() => setOp(o.id)} className={chip(op === o.id)}>
-              {o.label}
-            </button>
-          ))}
-        </div>
-
-        <div className={`grid gap-4 ${opInfo.needsB ? 'lg:grid-cols-2' : ''}`}>
-          <MatrixEditor
-            name="A"
-            value={A}
-            onChange={setA}
-            darkMode={darkMode}
-            bgSubtle={bgSubtle}
-            textMuted={textMuted}
-            accent={accentText}
-          />
-          {opInfo.needsB && (
-            <MatrixEditor
-              name="B"
-              value={B}
-              onChange={setB}
-              darkMode={darkMode}
-              bgSubtle={bgSubtle}
-              textMuted={textMuted}
-              accent={accentText}
-            />
-          )}
-        </div>
-
-        {opInfo.needsB && (
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => {
-                const a = A;
-                setA(B);
-                setB(a);
-              }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold ${bgSubtle} hover:border-blue-500`}
-            >
-              <ArrowUpDown className="w-3.5 h-3.5" />
-              Intercambiar A y B
-            </button>
-          </div>
-        )}
-      </section>
-
-      <section className={`rounded-2xl border p-4 sm:p-5 space-y-4 ${bgCard}`}>
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="text-sm font-bold uppercase tracking-wider">Resultado</h3>
-          {!result.error && (
-            <div className="flex flex-wrap gap-2">
-              {result.matrix && (
-                <button
-                  onClick={() => setA(result.matrix.map((r) => r.map((x) => x.toString())))}
-                  className={`px-3 py-1.5 rounded-xl border text-xs font-semibold ${bgSubtle} hover:border-blue-500`}
-                >
-                  Usar como A
-                </button>
-              )}
+    <div className="grid lg:grid-cols-[230px_1fr] gap-5 items-start">
+      {/* BARRA IZQUIERDA DE OPERACIONES */}
+      <aside className={`rounded-2xl border p-3 lg:sticky lg:top-20 ${bgCard}`}>
+        <p className={`px-3 pt-1 pb-2 text-[11px] font-bold uppercase tracking-wider ${textMuted}`}>Operaciones</p>
+        <nav className="flex flex-col gap-1">
+          {CALC_OPS.map((o) => {
+            const active = op === o.id;
+            return (
               <button
-                onClick={copyLatex}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold ${bgSubtle} hover:border-blue-500`}
-              >
-                {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                {copied ? 'Copiado' : 'Copiar LaTeX'}
-              </button>
-            </div>
-          )}
-        </div>
-
-        {result.error ? (
-          <div
-            className={`p-4 rounded-xl border text-sm flex gap-2 ${
-              darkMode ? 'bg-rose-950/20 border-rose-900/40 text-rose-200' : 'bg-rose-50 border-rose-200 text-rose-900'
-            }`}
-          >
-            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{result.error}</span>
-          </div>
-        ) : result.matrix ? (
-          <div className="space-y-3">
-            <p className={`text-xs ${textMuted}`}>
-              Tamaño del resultado: <strong>{result.size}</strong> · <MathText text={result.rule} />
-            </p>
-            <div className="overflow-x-auto">
-              <div className="inline-flex items-stretch gap-1.5 py-1">
-                <span className="self-center font-bold text-sm mr-2">
-                  {opInfo.label.replace('×', '')} =
-                </span>
-                <div className={`w-2 border-l-2 border-t-2 border-b-2 rounded-l-md ${darkMode ? 'border-slate-400' : 'border-slate-500'}`} />
-                <div className="space-y-1">
-                  {result.matrix.map((row, i) => (
-                    <div key={i} className="flex gap-1">
-                      {row.map((x, j) => {
-                        const sel = selectedCell && selectedCell[0] === i && selectedCell[1] === j;
-                        return (
-                          <button
-                            key={j}
-                            onClick={() => setSelectedCell(sel ? null : [i, j])}
-                            title="Ver cómo se calculó"
-                            className={`min-w-[3.5rem] h-10 px-2 rounded-lg text-sm font-semibold transition-colors ${
-                              sel
-                                ? 'bg-blue-700 text-white'
-                                : darkMode
-                                ? 'hover:bg-slate-800'
-                                : 'hover:bg-blue-50'
-                            }`}
-                          >
-                            <MathText text={`$${x.toLatex()}$`} />
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ))}
-                </div>
-                <div className={`w-2 border-r-2 border-t-2 border-b-2 rounded-r-md ${darkMode ? 'border-slate-400' : 'border-slate-500'}`} />
-              </div>
-            </div>
-            <div className={`p-3 rounded-xl border text-sm ${bgSubtle}`}>
-              {cellDetail ? (
-                <MathText text={cellDetail} />
-              ) : (
-                <span className={textMuted}>Toca una entrada del resultado para ver cómo se calculó.</span>
-              )}
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-baseline gap-3">
-              <span className="text-2xl font-bold">
-                <MathText text={`$\\det(A) = ${result.det.toLatex()}$`} />
-              </span>
-              <span
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${
-                  result.invertible
-                    ? darkMode
-                      ? 'bg-emerald-900/40 text-emerald-300'
-                      : 'bg-emerald-50 text-emerald-700'
+                key={o.id}
+                onClick={() => setOp(o.id)}
+                className={`text-left px-4 py-3 rounded-xl text-sm font-semibold transition-colors ${
+                  active
+                    ? 'bg-blue-700 text-white shadow-sm'
                     : darkMode
-                    ? 'bg-amber-900/40 text-amber-300'
-                    : 'bg-amber-50 text-amber-700'
+                    ? 'text-slate-300 hover:bg-slate-800'
+                    : 'text-slate-600 hover:bg-blue-50 hover:text-blue-700'
                 }`}
               >
-                {result.invertible ? 'det ≠ 0 → A es invertible' : 'det = 0 → A no es invertible'}
-              </span>
+                {o.label}
+              </button>
+            );
+          })}
+        </nav>
+        <div className={`hidden sm:block mt-3 p-3 rounded-xl text-[11px] leading-relaxed ${darkMode ? 'bg-slate-800/60 text-slate-400' : 'bg-slate-50 text-slate-500'}`}>
+          <p className="font-semibold mb-1">Atajos al escribir</p>
+          <p>
+            <kbd className="font-mono font-bold">Espacio</kbd>: siguiente casilla o nueva columna
+          </p>
+          <p>
+            <kbd className="font-mono font-bold">Enter</kbd>: siguiente renglón o nuevo renglón
+          </p>
+          <p>
+            <kbd className="font-mono font-bold">Borrar</kbd> en casilla vacía: quita la última columna o renglón vacío
+          </p>
+        </div>
+      </aside>
+
+      {/* ÁREA DE TRABAJO */}
+      <div className="space-y-5 min-w-0">
+        <section className={`rounded-2xl border p-4 sm:p-6 space-y-5 ${bgCard}`}>
+          <div className="text-center">
+            <h2 className={`text-2xl sm:text-3xl font-extrabold uppercase tracking-tight ${accentText}`}>{opInfo.title}</h2>
+            <div className={`mt-3 h-[3px] rounded-full ${darkMode ? 'bg-blue-500' : 'bg-blue-700'}`} />
+            <p className={`text-xs mt-3 ${textMuted}`}>
+              Escribe enteros, decimales o fracciones (<code>-3</code>, <code>0.5</code>, <code>2/3</code>). Las casillas vacías
+              cuentan como 0.
+            </p>
+            <p className={`sm:hidden text-[11px] mt-1 ${textMuted}`}>
+              Espacio: nueva columna · Enter: nuevo renglón · Borrar en casilla vacía: quitar
+            </p>
+          </div>
+
+          {op === 'SCALE' && (
+            <div className="flex items-center justify-center gap-3">
+              <span className={`text-2xl font-extrabold ${accentText}`}>k =</span>
+              <input
+                aria-label="Escalar k"
+                value={k}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => setK(e.target.value.replace(/\s/g, ''))}
+                className={`w-20 h-12 text-center rounded-xl border-2 font-mono text-base font-semibold focus:outline-none ${
+                  parseFrac(k) === null
+                    ? 'border-rose-500'
+                    : darkMode
+                    ? 'bg-slate-900 border-slate-700 text-white focus:border-blue-400'
+                    : 'bg-white border-blue-100 focus:border-blue-600'
+                }`}
+              />
             </div>
-            <div className={`p-4 rounded-xl border text-sm space-y-2 ${bgSubtle}`}>
-              <h4 className={`text-xs font-bold uppercase tracking-wider ${textMuted}`}>Desarrollo</h4>
-              {result.steps.map((s, i) => (
-                <p key={i}>
-                  <MathText text={s} />
+          )}
+
+          <MatrixEditor name="A" value={A} onChange={setA} darkMode={darkMode} textMuted={textMuted} accentText={accentText} />
+
+          {opInfo.needsB && (
+            <>
+              {operatorBadge(opInfo.symbol)}
+              <MatrixEditor name="B" value={B} onChange={setB} darkMode={darkMode} textMuted={textMuted} accentText={accentText} />
+              <div className="flex justify-center">
+                <button
+                  onClick={() => {
+                    const a = A;
+                    setA(B);
+                    setB(a);
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold ${bgSubtle} hover:border-blue-500`}
+                >
+                  <ArrowUpDown className="w-3.5 h-3.5" />
+                  Intercambiar A y B
+                </button>
+              </div>
+            </>
+          )}
+        </section>
+
+        <section className={`rounded-2xl border p-4 sm:p-6 space-y-4 ${bgCard}`}>
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-sm font-bold uppercase tracking-wider">Resultado</h3>
+            {!result.error && (
+              <div className="flex flex-wrap gap-2">
+                {result.matrix && (
+                  <button
+                    onClick={() => setA(result.matrix.map((r) => r.map((x) => x.toString())))}
+                    className={`px-3 py-1.5 rounded-xl border text-xs font-semibold ${bgSubtle} hover:border-blue-500`}
+                  >
+                    Usar como A
+                  </button>
+                )}
+                <button
+                  onClick={copyLatex}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold ${bgSubtle} hover:border-blue-500`}
+                >
+                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copied ? 'Copiado' : 'Copiar LaTeX'}
+                </button>
+              </div>
+            )}
+          </div>
+
+          {result.error ? (
+            <div
+              className={`p-4 rounded-xl border text-sm flex gap-2 ${
+                darkMode ? 'bg-rose-950/20 border-rose-900/40 text-rose-200' : 'bg-rose-50 border-rose-200 text-rose-900'
+              }`}
+            >
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{result.error}</span>
+            </div>
+          ) : result.matrix ? (
+            <div className="space-y-3">
+              <p className={`text-xs ${textMuted}`}>
+                Tamaño del resultado: <strong>{result.size}</strong> · <MathText text={result.rule} />
+              </p>
+              <div className="overflow-x-auto">
+                <div className="inline-flex items-stretch gap-2 py-1">
+                  <span className={`self-center text-2xl font-extrabold mr-1 ${accentText}`}>{resultLabel} =</span>
+                  <div className={`w-2.5 border-l-[3px] border-t-[3px] border-b-[3px] rounded-l-lg ${bracket}`} />
+                  <div className="space-y-1">
+                    {result.matrix.map((row, i) => (
+                      <div key={i} className="flex gap-1">
+                        {row.map((x, j) => {
+                          const sel = selectedCell && selectedCell[0] === i && selectedCell[1] === j;
+                          return (
+                            <button
+                              key={j}
+                              onClick={() => setSelectedCell(sel ? null : [i, j])}
+                              title="Ver cómo se calculó"
+                              className={`min-w-[3.5rem] h-11 px-2 rounded-xl text-base font-semibold transition-colors ${
+                                sel ? 'bg-blue-700 text-white' : darkMode ? 'hover:bg-slate-800' : 'hover:bg-blue-50'
+                              }`}
+                            >
+                              <MathText text={`$${x.toLatex()}$`} />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                  <div className={`w-2.5 border-r-[3px] border-t-[3px] border-b-[3px] rounded-r-lg ${bracket}`} />
+                </div>
+              </div>
+              <div className={`p-3 rounded-xl border text-sm ${bgSubtle}`}>
+                {cellDetail ? (
+                  <MathText text={cellDetail} />
+                ) : (
+                  <span className={textMuted}>Toca una entrada del resultado para ver cómo se calculó.</span>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-baseline gap-3">
+                <span className="text-2xl font-bold">
+                  <MathText text={`$\\det(A) = ${result.det.toLatex()}$`} />
+                </span>
+                <span
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${
+                    result.invertible
+                      ? darkMode
+                        ? 'bg-emerald-900/40 text-emerald-300'
+                        : 'bg-emerald-50 text-emerald-700'
+                      : darkMode
+                      ? 'bg-amber-900/40 text-amber-300'
+                      : 'bg-amber-50 text-amber-700'
+                  }`}
+                >
+                  {result.invertible ? 'det ≠ 0 → A es invertible' : 'det = 0 → A no es invertible'}
+                </span>
+              </div>
+              <div className={`p-4 rounded-xl border text-sm space-y-2 ${bgSubtle}`}>
+                <h4 className={`text-xs font-bold uppercase tracking-wider ${textMuted}`}>Desarrollo</h4>
+                {result.steps.map((s, i) => (
+                  <p key={i}>
+                    <MathText text={s} />
+                  </p>
+                ))}
+              </div>
+              {result.hints.map((h) => (
+                <p key={h.id} className={`text-xs ${accentText}`}>
+                  💡 {h.text}
                 </p>
               ))}
             </div>
-            {result.hints.map((h) => (
-              <p key={h.id} className={`text-xs ${accentText}`}>
-                💡 {h.text}
-              </p>
-            ))}
-          </div>
-        )}
+          )}
 
-        {result.theorems?.length > 0 && (
-          <div>
-            <h4 className={`text-xs font-bold uppercase tracking-wider mb-2 ${textMuted}`}>Teoremas que respaldan esta operación</h4>
-            <div className="flex flex-wrap gap-2">{theoremChips(result.theorems)}</div>
-          </div>
-        )}
-      </section>
+          {result.theorems?.length > 0 && (
+            <div>
+              <h4 className={`text-xs font-bold uppercase tracking-wider mb-2 ${textMuted}`}>Teoremas que respaldan esta operación</h4>
+              <div className="flex flex-wrap gap-2">{theoremChips(result.theorems)}</div>
+            </div>
+          )}
+        </section>
+      </div>
     </div>
   );
 }
@@ -3182,7 +3335,7 @@ function AlgebraTheoremFinder() {
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-5 pb-16">
+      <main className={`${activeTab === 'calc' ? 'max-w-6xl' : 'max-w-5xl'} mx-auto px-4 sm:px-6 py-6 space-y-5 pb-16`}>
         {activeTab === 'theorems' && (
           <>
             {/* BUSCADOR + ORDEN */}
@@ -3333,7 +3486,6 @@ function AlgebraTheoremFinder() {
             bgSubtle={bgSubtle}
             textMuted={textMuted}
             accentText={accentText}
-            chip={chip}
             openTheorem={openTheorem}
           />
         )}
