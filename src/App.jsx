@@ -2982,7 +2982,6 @@ function AlgebraTheoremFinder() {
   const [copied, setCopied] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  const [personalNotes, setPersonalNotes] = usePersistentState('algebra_notes', {});
 
   const searchRef = useRef(null);
 
@@ -3068,6 +3067,23 @@ function AlgebraTheoremFinder() {
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
+
+  // El fondo de la página (incluidas las zonas de la barra de estado y de la barra
+  // de Safari en iPhone) toma el color del tema para que no queden marcos blancos.
+  useEffect(() => {
+    const color = darkMode ? '#020617' : '#f8fafc';
+    const root = document.documentElement;
+    root.style.backgroundColor = color;
+    root.style.colorScheme = darkMode ? 'dark' : 'light';
+    document.body.style.backgroundColor = color;
+    let meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.setAttribute('name', 'theme-color');
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute('content', color);
+  }, [darkMode]);
 
   // Bloquea el scroll de fondo mientras la ficha está abierta
   useEffect(() => {
@@ -3351,21 +3367,6 @@ function AlgebraTheoremFinder() {
               <MathText text={t.commonErrors} />
             </section>
 
-            <section className={`p-4 rounded-xl border ${bgSubtle}`}>
-              <h4 className={`text-xs font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5 ${textMuted}`}>
-                <StickyNote className="w-3.5 h-3.5" />
-                Mis notas (se guardan en este navegador)
-              </h4>
-              <textarea
-                rows={3}
-                value={personalNotes[t.id] || ''}
-                onChange={(e) => setPersonalNotes((p) => ({ ...p, [t.id]: e.target.value }))}
-                placeholder="Escribe tus propios apuntes sobre este teorema..."
-                className={`w-full rounded-xl border p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  darkMode ? 'bg-slate-900 border-slate-700 text-slate-100' : 'bg-white border-slate-200 text-slate-800'
-                }`}
-              />
-            </section>
 
             {relatedItems.length > 0 && (
               <section>
