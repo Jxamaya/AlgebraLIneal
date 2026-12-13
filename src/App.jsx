@@ -1835,6 +1835,91 @@ const CLASS_ONLY_ITEMS = [
     relatedIds: ['teo-2-28', 'teo-2-29', 'ax-espacio-vectorial'],
     tags: ['axiomas', 'axiomas de producto interior', 'producto interior', 'simetria', 'aditividad', 'homogeneidad', 'positividad']
   }
+,
+  {
+    id: 'clase-bases-canonicas',
+    insertAfter: 'def-base-dimension',
+    number: 'Bases canónicas (clase)',
+    title: 'Bases canónicas de algunos espacios vectoriales',
+    type: 'Definición',
+    category: 'E',
+    sourceFile: 'Cuaderno',
+    sourcePage: 'Pizarrón 08-DIC-26',
+    statement:
+      'Bases canónicas: (1) $V = \\mathbb{R}^2$: $\\mathcal{B} = \\{(1,0), (0,1)\\}$, $\\dim(\\mathbb{R}^2) = 2$; (2) $V = \\mathbb{R}^3$: $\\mathcal{B} = \\{(1,0,0), (0,1,0), (0,0,1)\\}$, $\\dim(\\mathbb{R}^3) = 3$; (3) $V = \\mathbb{R}^n$: $\\mathcal{B} = \\{(1,0,\\dots,0), (0,1,\\dots,0), \\dots, (0,0,\\dots,1)\\}$, $\\dim(\\mathbb{R}^n) = n$; (4) $V = M_{2\\times 2}(\\mathbb{R})$: $\\mathcal{B} = \\left\\{\\begin{pmatrix} 1 & 0 \\\\ 0 & 0 \\end{pmatrix}, \\begin{pmatrix} 0 & 1 \\\\ 0 & 0 \\end{pmatrix}, \\begin{pmatrix} 0 & 0 \\\\ 1 & 0 \\end{pmatrix}, \\begin{pmatrix} 0 & 0 \\\\ 0 & 1 \\end{pmatrix}\\right\\}$, $\\dim(M_{2\\times 2}) = 4$; (5) $V = P_2$: $\\mathcal{B} = \\{1, x, x^2\\}$, $\\dim(P_2) = 3$; (6) $V = P_n$: $\\mathcal{B} = \\{1, x, x^2, \\dots, x^n\\}$, $\\dim(P_n) = n + 1$. El espacio vectorial cero se define de dimensión igual a cero.',
+    simpleExplanation:
+      'Son las bases “más sencillas” de cada espacio: vectores con un solo $1$ y lo demás ceros, matrices con un solo $1$, o las potencias $1, x, x^2, \\dots$. Contarlas te da la dimensión.',
+    hypotheses: ['Espacios vectoriales usuales: $\\mathbb{R}^n$, $M_{m\\times n}$ y $P_n$.'],
+    conclusion: 'Permite conocer de inmediato la dimensión de los espacios más comunes.',
+    whenToUse: 'Cuando necesitas la dimensión de un espacio para aplicar el teorema práctico de bases.',
+    example: 'Como $\\dim(P_2) = 3$, tres polinomios l.i. de $P_2$ ya forman una base de $P_2$.',
+    commonErrors: 'Decir que $\\dim(P_n) = n$: la base $\\{1, x, \\dots, x^n\\}$ tiene $n + 1$ elementos.',
+    relatedIds: ['def-base-dimension', 'teo-2-14'],
+    tags: ['bases canonicas', 'base canonica', 'dimension', 'dim(pn)', 'dim(rn)', 'm2x2']
+  },
+  {
+    id: 'clase-coordenadas',
+    insertAfter: 'clase-bases-canonicas',
+    number: 'Coordenadas (clase)',
+    title: 'Representación de un vector y matriz de coordenadas',
+    type: 'Definición',
+    category: 'E',
+    sourceFile: 'Cuaderno',
+    sourcePage: 'Pizarrón 08-DIC-26',
+    statement:
+      'Sea $V$ un espacio vectorial y sea $\\mathcal{B} = \\{\\vec{v}_1, \\vec{v}_2, \\dots, \\vec{v}_n\\}$ una base de $V$. Si $\\vec{v} \\in V$, entonces la representación del vector $\\vec{v}$ con respecto a la base $\\mathcal{B}$ es $\\vec{v} = \\alpha_1\\vec{v}_1 + \\alpha_2\\vec{v}_2 + \\dots + \\alpha_n\\vec{v}_n$. La matriz de coordenadas del vector $\\vec{v}$ con respecto a la base $\\mathcal{B}$ se denota $[\\vec{v}]_{\\mathcal{B}}$ y es $[\\vec{v}]_{\\mathcal{B}} = \\begin{pmatrix} \\alpha_1 \\\\ \\alpha_2 \\\\ \\vdots \\\\ \\alpha_n \\end{pmatrix}$.',
+    simpleExplanation:
+      'Las coordenadas de un vector en una base son los números que usas para “armarlo” con los vectores de esa base, escritos en una columna.',
+    hypotheses: ['$\\mathcal{B}$ es una base de $V$ y $\\vec{v} \\in V$.'],
+    conclusion: 'Cada vector queda descrito por su columna de coordenadas $[\\vec{v}]_{\\mathcal{B}}$.',
+    whenToUse: 'Antes de hacer un cambio de base o al trabajar con polinomios y matrices como si fueran vectores de $\\mathbb{R}^n$.',
+    example: 'En $P_2$ con $\\mathcal{B} = \\{1, x, x^2\\}$, el polinomio $3 - 2x + 5x^2$ tiene $[p]_{\\mathcal{B}} = \\begin{pmatrix} 3 \\\\ -2 \\\\ 5 \\end{pmatrix}$.',
+    commonErrors: 'Cambiar el orden de los vectores de la base: el orden de $\\mathcal{B}$ decide el orden de las coordenadas.',
+    relatedIds: ['teo-2-10', 'teo-2-17'],
+    tags: ['coordenadas', 'matriz de coordenadas', 'representacion', '[v]_b', 'base']
+  },
+  {
+    id: 'clase-espacios-fundamentales',
+    insertAfter: 'teo-2-17',
+    number: 'Espacios renglón, columna y nulo (clase)',
+    title: 'Espacio renglón, espacio columna y espacio nulo de una matriz',
+    type: 'Definición',
+    category: 'E',
+    sourceFile: 'Cuaderno',
+    sourcePage: 'Pizarrón 06 y 08-DIC-26',
+    statement:
+      'Sea $A$ una matriz $m\\times n$ con renglones $\\vec{r}_1, \\dots, \\vec{r}_m$ y columnas $\\vec{c}_1, \\dots, \\vec{c}_n$. El espacio renglón de $A$ es $ER(A) = \\mathcal{L}\\{\\vec{r}_1, \\dots, \\vec{r}_m\\}$, subespacio de $\\mathbb{R}^n$. El espacio columna de $A$ es $EC(A) = \\{\\vec{c} \\in \\mathbb{R}^m \\mid \\vec{c} = \\alpha_1\\vec{c}_1 + \\dots + \\alpha_n\\vec{c}_n\\}$, subespacio de $\\mathbb{R}^m$. El espacio nulo de $A$ es $EN(A) = \\{\\vec{x} \\in \\mathbb{R}^n \\mid A\\vec{x} = \\vec{0}\\}$.',
+    simpleExplanation:
+      'El espacio renglón son todas las combinaciones de los renglones, el espacio columna todas las combinaciones de las columnas, y el espacio nulo todas las soluciones de $A\\vec{x} = \\vec{0}$.',
+    hypotheses: ['$A$ es una matriz de tamaño $m\\times n$.'],
+    conclusion: 'Son los tres espacios fundamentales de $A$; con Gauss-Jordan se obtienen una base y la dimensión de cada uno.',
+    whenToUse: 'Cuando te piden describir $ER(A)$, $EC(A)$ o $EN(A)$, una base de cada uno y su dimensión.',
+    example: 'Para $A = \\begin{pmatrix} -3 & 5 & -1 \\\\ 2 & -2 & 6 \\\\ -5 & 9 & 1 \\end{pmatrix}$ (E. 2.47): $\\dim(EC(A)) = 2$ y $EN(A)$ tiene base $\\{(-7, -4, 1)\\}$, así que $\\dim(EN(A)) = 1$.',
+    commonErrors: 'Confundir dónde vive cada espacio: $ER(A)$ y $EN(A)$ están en $\\mathbb{R}^n$, pero $EC(A)$ está en $\\mathbb{R}^m$.',
+    relatedIds: ['teo-2-18', 'teo-2-20', 'teo-2-23', 'teo-2-26'],
+    tags: ['espacio renglon', 'espacio columna', 'espacio nulo', 'er(a)', 'ec(a)', 'en(a)', 'espacios fundamentales']
+  },
+  {
+    id: 'clase-ortogonales',
+    insertAfter: 'teo-2-29',
+    number: 'Vectores ortogonales (clase)',
+    title: 'Vectores ortogonales, base ortogonal y base ortonormal',
+    type: 'Definición',
+    category: 'F',
+    sourceFile: 'Cuaderno',
+    sourcePage: 'Pizarrón 09-DIC-26',
+    statement:
+      'Dos vectores $\\vec{u}$ y $\\vec{v}$ se dice que son ortogonales o perpendiculares si $\\langle \\vec{u}, \\vec{v} \\rangle = 0$. Una base cuyos vectores son ortogonales entre sí es una base ortogonal. Si además cada vector tiene norma $1$, la base es ortonormal.',
+    simpleExplanation:
+      'Dos vectores son perpendiculares cuando su producto interior da cero. Una base ortonormal tiene vectores perpendiculares entre sí y todos de longitud $1$.',
+    hypotheses: ['$V$ es un espacio vectorial con producto interior.'],
+    conclusion: 'Define cuándo una base es ortogonal u ortonormal.',
+    whenToUse: 'Para revisar si una base es ortogonal u ortonormal, o como paso de Gram-Schmidt.',
+    example: '$(1, 2)$ y $(-2, 1)$ son ortogonales en $\\mathbb{R}^2$ porque $(1)(-2) + (2)(1) = 0$.',
+    commonErrors: 'Llamar ortonormal a una base que solo es ortogonal: falta dividir cada vector entre su norma.',
+    relatedIds: ['ax-producto-interior', 'teo-2-35', 'teo-2-40'],
+    tags: ['ortogonal', 'ortogonales', 'perpendiculares', 'base ortogonal', 'base ortonormal']
+  }
 ];
 
 // Base completa en el ORDEN DE LAS DIAPOSITIVAS (AL 1 → AL 5)
@@ -1930,7 +2015,36 @@ const CLASS_ORDER = [
   },
   { id: 'teo-2-8', classNumber: 'Teorema 2.26' },
   { id: 'teo-2-6', classNumber: 'Teorema 2.27' },
-  { id: 'def-base-dimension', classNumber: 'Definición (base y dimensión)' }
+  { id: 'def-base-dimension', classNumber: 'Definición (base y dimensión)' },
+  { id: 'clase-bases-canonicas', classNumber: 'Bases canónicas' },
+  { id: 'clase-coordenadas', classNumber: 'Definición (coordenadas)' },
+  { id: 'teo-2-10', classNumber: 'Teorema 2.28' },
+  {
+    id: 'teo-2-17',
+    classNumber: 'Teorema 2.29',
+    note: 'En clase (08-DIC-26) primero se definió la matriz de cambio de base P de B₁ a B₂ (y Q de B₂ a B₁); el Teorema 2.29 dice que PQ = I. También se vio que P se obtiene reduciendo [B₂ | B₁].'
+  },
+  { id: 'clase-espacios-fundamentales', classNumber: 'Definición (espacios renglón, columna y nulo)' },
+  {
+    id: 'teo-2-26',
+    classNumber: 'Teorema 2.30',
+    note: 'En clase se definió el rango de A como la dimensión común del espacio renglón y el espacio columna, ρ(A), y la nulidad como la dimensión del espacio nulo, ν(A). El Teorema 2.30 es ρ(A) + ν(A) = n.'
+  },
+  { id: 'def-trans-lineal', classNumber: 'Definición (transformación lineal)' },
+  {
+    id: 'teo-3-2',
+    classNumber: 'Teorema 2.31',
+    note: 'En clase (09-DIC-26) primero se definieron la imagen Im(T) y el núcleo o kernel Ker(T); el Teorema 2.31 dice que Im(T) es subespacio de W y Ker(T) es subespacio de V.'
+  },
+  {
+    id: 'teo-3-3',
+    classNumber: 'Teorema 2.32',
+    note: 'En clase: si dim(V) es finita, dim(Im(T)) + dim(Ker(T)) = dim(V); con rango ρ(T) = dim(Im(T)) y nulidad ν(T) = dim(Ker(T)) queda ρ(T) + ν(T) = dim(V).'
+  },
+  { id: 'ax-producto-interior', classNumber: 'Definición (producto interior)' },
+  { id: 'teo-2-28', classNumber: 'Definición (norma y distancia)' },
+  { id: 'clase-ortogonales', classNumber: 'Definición (vectores ortogonales)' },
+  { id: 'teo-2-40', classNumber: 'Teorema 3.1 (Gram-Schmidt)' }
 ];
 
 const CLASS_INFO = Object.fromEntries(CLASS_ORDER.map((c, i) => [c.id, { ...c, position: i }]));
@@ -2914,12 +3028,12 @@ function AlgebraTheoremFinder() {
         {
           key: 'seen',
           title: 'Vistos en clase',
-          subtitle: 'Orden y numeración de tu cuaderno',
+          subtitle: 'Orden y numeración de clase',
           items: CLASS_ORDERED.seen.filter(passesFilters)
         },
         {
           key: 'pending',
-          title: 'Aún no están en tu cuaderno',
+          title: 'Aún no vistos en clase',
           subtitle: 'Se muestran en el orden de las diapositivas',
           items: CLASS_ORDERED.pending.filter(passesFilters)
         }
@@ -3412,7 +3526,7 @@ function AlgebraTheoremFinder() {
                     </button>
                     <button onClick={() => setOrderMode('class')} className={sideItem(orderMode === 'class', 'emerald')}>
                       <NotebookPen className="w-4 h-4" />
-                      Clase (cuaderno)
+                      Clase
                     </button>
                   </nav>
                 </div>
