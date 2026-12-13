@@ -1856,7 +1856,20 @@ const CLASS_ORDER = [
   { id: 'teo-2-1', classNumber: 'Teorema 2.19' },
   { id: 'teo-2-2', classNumber: 'Teorema 2.20' },
   { id: 'clase-teo-2-21', classNumber: 'Teorema 2.21' },
-  { id: 'teo-2-3', classNumber: 'Teorema 2.22' }
+  { id: 'teo-2-3', classNumber: 'Teorema 2.22' },
+  {
+    id: 'teo-2-4',
+    classNumber: 'Teoremas 2.23 y 2.24',
+    note: 'En clase (01 y 02-DIC-26): el Teorema 2.23 dice que el espacio generado L(S) es un subespacio de V y que es el subespacio más pequeño que contiene a los vectores de S; el Teorema 2.24 dice que L(S) = L(S′) si y sólo si cada vector de S es combinación lineal de los de S′ y viceversa.'
+  },
+  {
+    id: 'teo-2-7',
+    classNumber: 'Teorema 2.25',
+    note: 'En el cuaderno (04-DIC-26) quedó rotulado como “Teorema 2.35”, pero va entre el 2.24 y el 2.26.'
+  },
+  { id: 'teo-2-8', classNumber: 'Teorema 2.26' },
+  { id: 'teo-2-6', classNumber: 'Teorema 2.27' },
+  { id: 'def-base-dimension', classNumber: 'Definición (base y dimensión)' }
 ];
 
 const CLASS_INFO = Object.fromEntries(CLASS_ORDER.map((c, i) => [c.id, { ...c, position: i }]));
