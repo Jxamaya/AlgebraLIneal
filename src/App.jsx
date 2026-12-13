@@ -2194,13 +2194,13 @@ const StatementView = ({ text, darkMode = false, compact = false }) => {
               {b.items.map((it, j) => (
                 <li key={j} className="flex gap-2.5">
                   <span className={`shrink-0 min-w-[1.6rem] font-semibold tabular-nums ${bullet}`}>{it.label}</span>
-                  <MathText text={it.text} className="min-w-0" />
+                  <MathText text={it.text} className="block min-w-0 overflow-x-auto" />
                 </li>
               ))}
             </ul>
           </div>
         ) : (
-          <p key={i}>
+          <p key={i} className="overflow-x-auto">
             {b.label && <span className={`font-semibold ${labelColor}`}>{b.label}: </span>}
             {(() => {
               // Fórmula final después de ":" → se muestra centrada en su propio renglón
@@ -2611,7 +2611,6 @@ function MatrixCalculator({ darkMode, bgCard, bgSubtle, textMuted, accentText, o
   ]);
   const [k, setK] = usePersistentState('algebra_calc_k', '2');
   const [selectedCell, setSelectedCell] = useState(null);
-  const [copied, setCopied] = useState(false);
 
   const opInfo = CALC_OPS.find((o) => o.id === op) || CALC_OPS[0];
 
@@ -2716,14 +2715,6 @@ function MatrixCalculator({ darkMode, bgCard, bgSubtle, textMuted, accentText, o
     };
   }, [A, B, op, k]);
 
-  const copyLatex = async () => {
-    const text = result.matrix ? fracMatrixToLatex(result.matrix) : result.det ? result.det.toLatex() : '';
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {}
-  };
 
   const cellDetail = (() => {
     if (!selectedCell || !result.matrix) return null;
@@ -2774,7 +2765,7 @@ function MatrixCalculator({ darkMode, bgCard, bgSubtle, textMuted, accentText, o
   );
 
   return (
-    <div className="grid lg:grid-cols-[230px_1fr] gap-5 items-start">
+    <div className="grid grid-cols-1 lg:grid-cols-[230px_1fr] gap-5 items-start">
       {/* BARRA IZQUIERDA DE OPERACIONES */}
       <aside className={`rounded-2xl border p-3 lg:sticky lg:top-20 ${bgCard}`}>
         <p className={`px-3 pt-1 pb-2 text-[11px] font-bold uppercase tracking-wider ${textMuted}`}>Operaciones</p>
@@ -2872,9 +2863,9 @@ function MatrixCalculator({ darkMode, bgCard, bgSubtle, textMuted, accentText, o
         <section className={`rounded-2xl border p-4 sm:p-6 space-y-4 ${bgCard}`}>
           <div className="flex items-center justify-between gap-3">
             <h3 className="text-sm font-bold uppercase tracking-wider">Resultado</h3>
-            {!result.error && (
+            {result.matrix && (
               <div className="flex flex-wrap gap-2">
-                {result.matrix && (
+                {(
                   <button
                     onClick={() => setA(result.matrix.map((r) => r.map((x) => x.toString())))}
                     className={`px-3 py-1.5 rounded-xl border text-xs font-semibold ${bgSubtle} hover:border-blue-500`}
@@ -2882,13 +2873,6 @@ function MatrixCalculator({ darkMode, bgCard, bgSubtle, textMuted, accentText, o
                     Usar como A
                   </button>
                 )}
-                <button
-                  onClick={copyLatex}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold ${bgSubtle} hover:border-blue-500`}
-                >
-                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                  {copied ? 'Copiado' : 'Copiar LaTeX'}
-                </button>
               </div>
             )}
           </div>
@@ -3218,7 +3202,7 @@ function AlgebraTheoremFinder() {
     return (
       <article
         key={item.id}
-        className={`group rounded-2xl border transition-all hover:border-blue-500 hover:shadow-md ${bgCard} ${
+        className={`group min-w-0 overflow-hidden rounded-2xl border transition-all hover:border-blue-500 hover:shadow-md ${bgCard} ${
           compact ? 'p-4' : 'p-5'
         }`}
       >
@@ -3453,7 +3437,7 @@ function AlgebraTheoremFinder() {
   ];
 
   return (
-    <div className={`min-h-screen ${bgMain}`}>
+    <div className={`min-h-screen overflow-x-clip ${bgMain}`}>
       {/* ENCABEZADO */}
       <header className={`sticky top-0 z-30 border-b backdrop-blur ${darkMode ? 'bg-slate-950/85 border-slate-800' : 'bg-white/85 border-slate-200'}`}>
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
@@ -3501,7 +3485,7 @@ function AlgebraTheoremFinder() {
 
       <main className={`max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-5 pb-16`}>
         {activeTab === 'theorems' && (
-          <div className="grid lg:grid-cols-[230px_1fr] gap-5 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-[230px_1fr] gap-5 items-start">
             {/* BARRA IZQUIERDA: ORDEN Y FILTROS */}
             <aside className={`rounded-2xl border p-3 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto ${bgCard}`}>
               <button
