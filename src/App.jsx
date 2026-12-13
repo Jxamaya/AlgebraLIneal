@@ -3447,10 +3447,6 @@ function AlgebraTheoremFinder() {
           />
         )}
 
-        <footer className={`flex items-center gap-1.5 text-[11px] pt-4 ${textMuted}`}>
-          <FileText className="w-3.5 h-3.5" />
-          AL 1 – AL 5 · Prof. Jesús Ortuño Araujo (ESCOM-IPN) · Orden de clase según tu cuaderno
-        </footer>
       </main>
 
       {renderTheoremModal()}
