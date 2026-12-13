@@ -3044,29 +3044,9 @@ function AlgebraTheoremFinder() {
   const selectedTheorem = selectedId ? SLIDE_ORDERED.find((k) => k.id === selectedId) : null;
   const modalIndex = selectedTheorem ? modalList.findIndex((k) => k.id === selectedId) : -1;
 
-  // Abrir / cerrar la ficha. Se agrega una entrada al historial para que el botón
-  // "Atrás" del navegador o del celular también cierre la ficha.
-  const openTheorem = (id) => {
-    if (!selectedId) {
-      try {
-        window.history.pushState({ algebraModal: true }, '');
-      } catch {}
-    }
-    setSelectedId(id);
-  };
-
-  const closeModal = () => {
-    setSelectedId(null);
-    try {
-      if (window.history.state?.algebraModal) window.history.back();
-    } catch {}
-  };
-
-  useEffect(() => {
-    const onPop = () => setSelectedId(null);
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, []);
+  // Abrir / cerrar la ficha (sin tocar el historial del navegador).
+  const openTheorem = (id) => setSelectedId(id);
+  const closeModal = () => setSelectedId(null);
 
   // El fondo de la página (incluidas las zonas de la barra de estado y de la barra
   // de Safari en iPhone) toma el color del tema para que no queden marcos blancos.
