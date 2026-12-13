@@ -77,7 +77,8 @@ const MathText = ({ text, className = '' }) => {
             try {
               const html = window.katex.renderToString(expr, {
                 displayMode: true,
-                throwOnError: false
+                throwOnError: false,
+                output: 'html'
               });
               return (
                 <span
@@ -107,7 +108,8 @@ const MathText = ({ text, className = '' }) => {
             try {
               const html = window.katex.renderToString(expr, {
                 displayMode: false,
-                throwOnError: false
+                throwOnError: false,
+                output: 'html'
               });
               return (
                 <span
@@ -2765,7 +2767,7 @@ function MatrixCalculator({ darkMode, bgCard, bgSubtle, textMuted, accentText, o
   );
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[230px_1fr] gap-5 items-start">
+    <div className="grid grid-cols-1 lg:grid-cols-[230px_1fr] gap-5 items-start max-w-full">
       {/* BARRA IZQUIERDA DE OPERACIONES */}
       <aside className={`rounded-2xl border p-3 lg:sticky lg:top-20 ${bgCard}`}>
         <p className={`px-3 pt-1 pb-2 text-[11px] font-bold uppercase tracking-wider ${textMuted}`}>Operaciones</p>
@@ -2804,7 +2806,7 @@ function MatrixCalculator({ darkMode, bgCard, bgSubtle, textMuted, accentText, o
       </aside>
 
       {/* ÁREA DE TRABAJO */}
-      <div className="space-y-5 min-w-0">
+      <div className="space-y-5 min-w-0 max-w-full overflow-x-clip">
         <section className={`rounded-2xl border p-4 sm:p-6 space-y-5 ${bgCard}`}>
           <div className="text-center">
             <h2 className={`text-2xl sm:text-3xl font-extrabold uppercase tracking-tight ${accentText}`}>{opInfo.title}</h2>
@@ -3197,7 +3199,7 @@ function AlgebraTheoremFinder() {
         <div className="flex items-start justify-between gap-3">
           <button onClick={() => openTheorem(item.id)} className="text-left flex-1 min-w-0">
             <Badges item={item} />
-            <h3 className="text-base font-bold mt-2 leading-snug">
+            <h3 className="text-base font-bold mt-2 leading-snug break-words">
               <MathText text={item.title} />
             </h3>
             <p className={`text-[11px] mt-0.5 ${textMuted}`}>
@@ -3218,8 +3220,8 @@ function AlgebraTheoremFinder() {
           </div>
         )}
 
-        <div className="mt-3 flex items-center justify-between gap-3">
-          <span className={`text-xs truncate ${textMuted}`}>
+        <div className="mt-3 flex items-end justify-between gap-3 min-w-0">
+          <span className={`text-xs min-w-0 flex-1 line-clamp-2 break-words ${textMuted}`}>
             <strong>Cuándo usarlo:</strong> <MathText text={item.whenToUse} />
           </span>
           <button
@@ -3473,7 +3475,7 @@ function AlgebraTheoremFinder() {
 
       <main className={`max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-5 pb-16`}>
         {activeTab === 'theorems' && (
-          <div className="grid grid-cols-1 lg:grid-cols-[230px_1fr] gap-5 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-[230px_1fr] gap-5 items-start max-w-full">
             {/* BARRA IZQUIERDA: ORDEN Y FILTROS */}
             <aside className={`rounded-2xl border p-3 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto ${bgCard}`}>
               <button
@@ -3555,7 +3557,7 @@ function AlgebraTheoremFinder() {
             </aside>
 
             {/* ÁREA PRINCIPAL: BUSCADOR Y FICHAS */}
-            <div className="space-y-5 min-w-0">
+            <div className="space-y-5 min-w-0 max-w-full overflow-x-clip">
               <div className="relative">
                 <Search className={`w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 ${textMuted}`} />
                 <input

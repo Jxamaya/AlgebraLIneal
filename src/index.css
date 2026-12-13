@@ -3,12 +3,25 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  /* Evita que algo más ancho que la pantalla ensanche la página en el celular */
+}
+
+/* Evita que algo más ancho que la pantalla permita deslizar la página de lado.
+   "clip" no rompe el encabezado fijo; "hidden" queda como respaldo. */
+html,
+body {
+  max-width: 100%;
   overflow-x: hidden;
+  overflow-x: clip;
 }
 body {
   margin: 0;
+}
+
+/* Las fórmulas largas se recorren dentro de su caja en lugar de ensanchar la página */
+.katex-display {
   max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 /* En iPhone, Safari hace zoom al tocar un campo con letra menor a 16 px.
