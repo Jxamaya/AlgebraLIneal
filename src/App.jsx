@@ -2,8 +2,6 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   BookOpen,
   Search,
-  History,
-  Bookmark,
   Moon,
   Sun,
   AlertTriangle,
@@ -2814,20 +2812,9 @@ function AlgebraTheoremFinder() {
   const [selectedId, setSelectedId] = useState(null);
   const [copied, setCopied] = useState(false);
 
-  const [savedIds, setSavedIds] = usePersistentState('algebra_saved_ids', ['teo-1-31', 'teo-2-26', 'teo-2-34']);
   const [personalNotes, setPersonalNotes] = usePersistentState('algebra_notes', {});
-  const [searchHistory, setSearchHistory] = usePersistentState('algebra_history', []);
 
   const searchRef = useRef(null);
-
-  const toggleSaveTheorem = (id) =>
-    setSavedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-
-  const registerSearch = (term) => {
-    const t = String(term || '').trim();
-    if (!t) return;
-    setSearchHistory((prev) => [t, ...prev.filter((x) => x.toLowerCase() !== t.toLowerCase())].slice(0, 25));
-  };
 
   const passesFilters = (item) => {
     if (selectedDoc === 'Cuaderno') {
@@ -2884,12 +2871,7 @@ function AlgebraTheoremFinder() {
   const flatList = useMemo(() => sections.flatMap((s) => s.items), [sections]);
   const totalShown = flatList.length;
 
-  const savedItems = useMemo(() => {
-    const base = orderMode === 'class' ? [...CLASS_ORDERED.seen, ...CLASS_ORDERED.pending] : SLIDE_ORDERED;
-    return base.filter((k) => savedIds.includes(k.id));
-  }, [savedIds, orderMode]);
-
-  const modalList = activeTab === 'saved' ? savedItems : flatList;
+  const modalList = flatList;
   const selectedTheorem = selectedId ? SLIDE_ORDERED.find((k) => k.id === selectedId) : null;
   const modalIndex = selectedTheorem ? modalList.findIndex((k) => k.id === selectedId) : -1;
 
@@ -3027,7 +3009,6 @@ function AlgebraTheoremFinder() {
   };
 
   const renderTheoremCard = (item) => {
-    const isSaved = savedIds.includes(item.id);
     return (
       <article
         key={item.id}
@@ -3044,16 +3025,6 @@ function AlgebraTheoremFinder() {
             <p className={`text-[11px] mt-0.5 ${textMuted}`}>
               {item.sourceFile} · {item.sourcePage}
             </p>
-          </button>
-          <button
-            onClick={() => toggleSaveTheorem(item.id)}
-            title={isSaved ? 'Quitar de guardados' : 'Guardar'}
-            aria-label={isSaved ? 'Quitar de guardados' : 'Guardar'}
-            className={`p-2 rounded-xl border shrink-0 transition-colors ${
-              isSaved ? 'bg-amber-500/10 border-amber-500/40 text-amber-500' : `${bgSubtle} ${textMuted} hover:text-blue-600`
-            }`}
-          >
-            <Bookmark className="w-4 h-4" fill={isSaved ? 'currentColor' : 'none'} />
           </button>
         </div>
 
@@ -3089,7 +3060,6 @@ function AlgebraTheoremFinder() {
     if (!selectedTheorem) return null;
     const t = selectedTheorem;
     const info = CLASS_INFO[t.id];
-    const isSaved = savedIds.includes(t.id);
     const relatedItems = SLIDE_ORDERED.filter((k) => t.relatedIds?.includes(k.id));
     const prev = modalIndex > 0 ? modalList[modalIndex - 1] : null;
     const next = modalIndex > -1 && modalIndex < modalList.length - 1 ? modalList[modalIndex + 1] : null;
@@ -3122,15 +3092,6 @@ function AlgebraTheoremFinder() {
                 className={`p-2 rounded-xl border ${bgSubtle} ${copied ? 'text-emerald-500' : textMuted}`}
               >
                 {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-              </button>
-              <button
-                onClick={() => toggleSaveTheorem(t.id)}
-                title={isSaved ? 'Quitar de guardados' : 'Guardar'}
-                className={`p-2 rounded-xl border ${
-                  isSaved ? 'bg-amber-500/10 border-amber-500/40 text-amber-500' : `${bgSubtle} ${textMuted}`
-                }`}
-              >
-                <Bookmark className="w-4 h-4" fill={isSaved ? 'currentColor' : 'none'} />
               </button>
               <button
                 autoFocus
@@ -3283,8 +3244,6 @@ function AlgebraTheoremFinder() {
   const tabs = [
     { id: 'theorems', label: 'Teoremas', icon: BookOpen },
     { id: 'calc', label: 'Calculadora', icon: Calculator },
-    { id: 'saved', label: 'Guardados', icon: Bookmark, badge: savedIds.length },
-    { id: 'history', label: 'Historial', icon: History }
   ];
 
   return (
@@ -3348,10 +3307,8 @@ function AlgebraTheoremFinder() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter') registerSearch(searchQuery);
                     if (e.key === 'Escape') setSearchQuery('');
                   }}
-                  onBlur={() => registerSearch(searchQuery)}
                   placeholder='Busca "1.31", "Cramer", "transpuesta", "det(A)"...'
                   className={`w-full rounded-xl border pl-10 pr-20 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${bgSubtle}`}
                 />
@@ -3488,65 +3445,6 @@ function AlgebraTheoremFinder() {
             accentText={accentText}
             openTheorem={openTheorem}
           />
-        )}
-
-        {activeTab === 'saved' && (
-          <div className="space-y-4">
-            <div className={`rounded-2xl border p-5 ${bgCard}`}>
-              <h2 className="text-lg font-bold">Guardados</h2>
-              <p className={`text-xs ${textMuted}`}>Tus fichas marcadas y tus notas viven en este navegador.</p>
-            </div>
-            {savedItems.length > 0 ? (
-              <div className={compact ? 'grid sm:grid-cols-2 gap-3' : 'space-y-3'}>{savedItems.map(renderTheoremCard)}</div>
-            ) : (
-              <div className={`rounded-2xl border p-10 text-center ${bgCard}`}>
-                <p className="text-sm font-semibold mb-1">Aún no tienes fichas guardadas</p>
-                <p className={`text-xs ${textMuted}`}>Toca el marcador de cualquier teorema para tenerlo a mano.</p>
-              </div>
-            )}
-          </div>
-        )}
-
-        {activeTab === 'history' && (
-          <div className="space-y-4">
-            <div className={`rounded-2xl border p-5 flex items-center justify-between ${bgCard}`}>
-              <div>
-                <h2 className="text-lg font-bold">Historial de búsquedas</h2>
-                <p className={`text-xs ${textMuted}`}>Toca una búsqueda para repetirla.</p>
-              </div>
-              {searchHistory.length > 0 && (
-                <button
-                  onClick={() => setSearchHistory([])}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs text-rose-500 hover:bg-rose-500/10"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Borrar
-                </button>
-              )}
-            </div>
-            <div className={`rounded-2xl border p-3 space-y-2 ${bgCard}`}>
-              {searchHistory.length > 0 ? (
-                searchHistory.map((term, idx) => (
-                  <button
-                    key={`${term}-${idx}`}
-                    onClick={() => {
-                      setSearchQuery(term);
-                      setActiveTab('theorems');
-                    }}
-                    className={`w-full flex items-center justify-between p-3 rounded-xl border text-left text-sm hover:border-blue-500 ${bgSubtle}`}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <History className={`w-4 h-4 ${textMuted}`} />
-                      {term}
-                    </span>
-                    <ChevronRight className={`w-4 h-4 ${textMuted}`} />
-                  </button>
-                ))
-              ) : (
-                <p className={`text-xs text-center py-8 ${textMuted}`}>Tu historial está vacío.</p>
-              )}
-            </div>
-          </div>
         )}
 
         <footer className={`flex items-center gap-1.5 text-[11px] pt-4 ${textMuted}`}>
