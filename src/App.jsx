@@ -1771,6 +1771,70 @@ const CLASS_ONLY_ITEMS = [
     relatedIds: ['teo-2-1', 'teo-2-2', 'teo-2-3'],
     tags: ['teorema 2.21', 'subespacio cero', 'rectas por el origen', 'planos por el origen']
   }
+,
+  {
+    id: 'ax-campo',
+    insertAfter: 'clase-campos',
+    number: 'Axiomas de campo',
+    title: 'Los 11 axiomas de un campo',
+    type: 'Axioma',
+    category: 'D',
+    sourceFile: 'Cuaderno',
+    sourcePage: '20-NOV-26',
+    statement:
+      'Sea $F$ un conjunto con dos operaciones, suma $+$ y producto $\\cdot$, y sean $a, b, c \\in F$. $F$ es un campo si se cumplen: (1) cerradura de la suma: $a + b \\in F$; (2) conmutatividad de la suma: $a + b = b + a$; (3) asociatividad de la suma: $a + (b + c) = (a + b) + c$; (4) neutro aditivo: existe $0 \\in F$ tal que $a + 0 = a$; (5) inverso aditivo: para cada $a$ existe $-a \\in F$ tal que $a + (-a) = 0$; (6) cerradura del producto: $a \\cdot b \\in F$; (7) conmutatividad del producto: $a \\cdot b = b \\cdot a$; (8) asociatividad del producto: $a \\cdot (b \\cdot c) = (a \\cdot b) \\cdot c$; (9) neutro multiplicativo: existe $1 \\in F$, $1 \\neq 0$, tal que $a \\cdot 1 = a$; (10) inverso multiplicativo: para cada $a \\neq 0$ existe $a^{-1} \\in F$ tal que $a \\cdot a^{-1} = 1$; (11) distributividad: $a \\cdot (b + c) = a \\cdot b + a \\cdot c$.',
+    simpleExplanation:
+      'Un campo es un conjunto de números donde puedes sumar, restar, multiplicar y dividir (entre algo distinto de cero) sin salirte del conjunto, con las reglas de siempre.',
+    hypotheses: ['$F$ es un conjunto con dos operaciones binarias, suma y producto.'],
+    conclusion: 'Si se cumplen los 11 axiomas, $F$ es un campo y sus elementos pueden usarse como escalares de un espacio vectorial.',
+    whenToUse: 'Para verificar si un conjunto con operaciones dadas es un campo, o para justificar un paso algebraico con escalares.',
+    example: '$\\mathbb{Q}$, $\\mathbb{R}$ y $\\mathbb{C}$ son campos. $\\mathbb{Z}$ no lo es: falla el axioma (10), porque $2$ no tiene inverso multiplicativo en $\\mathbb{Z}$.',
+    commonErrors: 'Olvidar que el inverso multiplicativo solo se pide para elementos distintos de cero, o que debe cumplirse $1 \\neq 0$.',
+    relatedIds: ['clase-campos', 'ax-espacio-vectorial', 'def-espacio-vectorial'],
+    tags: ['axiomas', 'axiomas de campo', 'campo', 'neutro', 'inverso', 'distributiva', 'cerradura']
+  },
+  {
+    id: 'ax-espacio-vectorial',
+    insertAfter: 'def-espacio-vectorial',
+    number: 'Axiomas de espacio vectorial',
+    title: 'Los 10 axiomas de un espacio vectorial',
+    type: 'Axioma',
+    category: 'D',
+    sourceFile: 'AL 2.pdf',
+    sourcePage: 'Pág. 33-34 (Diap. 22-23/40)',
+    statement:
+      'Sean $V$ un conjunto de objetos y $F$ un campo, con dos operaciones: la suma de vectores $\\oplus : V \\times V \\to V$ y la multiplicación por escalar $\\odot : F \\times V \\to V$. Sean $\\vec{u}, \\vec{v}, \\vec{w} \\in V$ y $\\alpha, \\beta \\in F$. Entonces se cumple: (1) si $\\vec{u} \\in V$ y $\\vec{v} \\in V$, entonces $\\vec{u} \\oplus \\vec{v} \\in V$; (2) $\\vec{u} \\oplus \\vec{v} = \\vec{v} \\oplus \\vec{u}$; (3) $\\vec{u} \\oplus (\\vec{v} \\oplus \\vec{w}) = (\\vec{u} \\oplus \\vec{v}) \\oplus \\vec{w}$; (4) existe $\\vec{0} \\in V$ tal que $\\vec{0} \\oplus \\vec{u} = \\vec{u}$ para toda $\\vec{u} \\in V$; (5) para cada $\\vec{u} \\in V$ existe $-\\vec{u} \\in V$ tal que $\\vec{u} \\oplus (-\\vec{u}) = \\vec{0}$; (6) si $\\vec{u} \\in V$ y $\\alpha \\in F$, entonces $\\alpha \\odot \\vec{u} \\in V$; (7) $\\alpha \\odot (\\vec{u} \\oplus \\vec{v}) = \\alpha \\odot \\vec{u} \\oplus \\alpha \\odot \\vec{v}$; (8) $(\\alpha + \\beta) \\odot \\vec{u} = \\alpha \\odot \\vec{u} \\oplus \\beta \\odot \\vec{u}$; (9) $\\alpha \\odot (\\beta \\odot \\vec{u}) = (\\alpha \\cdot \\beta) \\odot \\vec{u}$; (10) $1 \\odot \\vec{u} = \\vec{u}$. Si el conjunto $V$ satisface estos diez axiomas, decimos que es un espacio vectorial y sus elementos se llaman vectores.',
+    simpleExplanation:
+      'Los axiomas (1) a (5) son reglas de la suma: no te sales de $V$, el orden no importa, existe el cero y existe el opuesto. Los axiomas (6) a (10) son reglas del producto por escalar: no te sales de $V$, se distribuye, se asocia y multiplicar por $1$ no cambia nada.',
+    hypotheses: ['$V$ es un conjunto no vacío con una suma $\\oplus$ y un producto por escalar $\\odot$ definidos.', '$F$ es un campo (casi siempre $F = \\mathbb{R}$).'],
+    conclusion: 'Si se cumplen los 10 axiomas, $V$ es un espacio vectorial; si falla uno solo, no lo es.',
+    whenToUse: 'Cuando te dan operaciones “raras” (por ejemplo $k \\odot (x, y) = (0, ky)$) y te preguntan si $V$ es un espacio vectorial: revisa los 10 axiomas uno por uno.',
+    example: 'En $\\mathbb{R}^2$ con $(x_1, y_1) \\oplus (x_2, y_2) = (x_1 + x_2, y_1 + y_2)$ y $k \\odot (x, y) = (0, ky)$ falla el axioma (10): $1 \\odot (3, 5) = (0, 5) \\neq (3, 5)$, así que no es espacio vectorial.',
+    commonErrors: 'Revisar solo la cerradura y olvidar los axiomas (4), (5) y (10), que son los que más fallan con operaciones modificadas.',
+    relatedIds: ['def-espacio-vectorial', 'teo-2-1', 'teo-2-2', 'ax-campo'],
+    tags: ['axiomas', 'axiomas de espacio vectorial', '10 axiomas', 'espacio vectorial', 'cerradura', 'vector cero', 'inverso aditivo']
+  },
+  {
+    id: 'ax-producto-interior',
+    insertAfter: 'teo-2-26',
+    number: 'Axiomas de producto interior',
+    title: 'Los 4 axiomas de un producto interior',
+    type: 'Axioma',
+    category: 'F',
+    sourceFile: 'AL 3.pdf',
+    sourcePage: 'Pág. 46 (Diap. 40/67)',
+    statement:
+      'Un producto interior en un espacio vectorial real $V$ es una función que asocia un número real $\\langle \\vec{u}, \\vec{v} \\rangle$ con cada par de vectores $\\vec{u}, \\vec{v} \\in V$, de tal modo que para todos los vectores $\\vec{u}, \\vec{v}, \\vec{w} \\in V$ y todo escalar $k$ se cumple: (1) simetría: $\\langle \\vec{u}, \\vec{v} \\rangle = \\langle \\vec{v}, \\vec{u} \\rangle$; (2) aditividad: $\\langle \\vec{u} + \\vec{v}, \\vec{w} \\rangle = \\langle \\vec{u}, \\vec{w} \\rangle + \\langle \\vec{v}, \\vec{w} \\rangle$; (3) homogeneidad: $\\langle k\\vec{u}, \\vec{v} \\rangle = k\\langle \\vec{u}, \\vec{v} \\rangle$; (4) positividad: $\\langle \\vec{v}, \\vec{v} \\rangle \\geq 0$, y $\\langle \\vec{v}, \\vec{v} \\rangle = 0$ si y sólo si $\\vec{v} = \\vec{0}$. Un espacio vectorial real con producto interior se llama espacio real con producto interior.',
+    simpleExplanation:
+      'Un producto interior es una forma de “multiplicar” dos vectores para obtener un número, que se comporta como el producto punto: no importa el orden, se reparte en sumas, saca escalares y un vector consigo mismo nunca da negativo.',
+    hypotheses: ['$V$ es un espacio vectorial real.', '$\\langle \\cdot, \\cdot \\rangle$ asigna un número real a cada par de vectores.'],
+    conclusion: 'Si se cumplen los 4 axiomas, $\\langle \\cdot, \\cdot \\rangle$ es un producto interior y se pueden definir norma, distancia y ortogonalidad.',
+    whenToUse: 'Para verificar si una fórmula como $\\langle \\vec{u}, \\vec{v} \\rangle = 3u_1v_1 + 2u_2v_2$ es un producto interior.',
+    example: 'El producto interior euclidiano $\\langle \\vec{u}, \\vec{v} \\rangle = u_1v_1 + \\dots + u_nv_n$ cumple los 4 axiomas; también el ponderado $w_1u_1v_1 + \\dots + w_nu_nv_n$ con pesos $w_i > 0$.',
+    commonErrors: 'Olvidar revisar la segunda parte del axioma (4): $\\langle \\vec{v}, \\vec{v} \\rangle = 0$ solo cuando $\\vec{v} = \\vec{0}$ (con un peso negativo o cero falla).',
+    relatedIds: ['teo-2-28', 'teo-2-29', 'ax-espacio-vectorial'],
+    tags: ['axiomas', 'axiomas de producto interior', 'producto interior', 'simetria', 'aditividad', 'homogeneidad', 'positividad']
+  }
 ];
 
 // Base completa en el ORDEN DE LAS DIAPOSITIVAS (AL 1 → AL 5)
@@ -1794,12 +1858,7 @@ const CLASS_ORDER = [
   { id: 'def-notacion-sel', classNumber: 'Notación (EFT, EFA)' },
   { id: 'def-ops-renglon', classNumber: 'Operaciones elementales' },
   { id: 'def-mer', classNumber: 'Gauss-Jordan' },
-  {
-    id: 'clase-teo-1-1',
-    classNumber: 'Teorema 1.1',
-    inferred: true,
-    note: 'Teorema 1.1 propuesto: no aparece rotulado en tus cuadernos. Se eligió el análisis del sistema 2×2 porque es lo único que se demostró en clase antes del Teorema 1.2, y el 1.2 lo generaliza a cualquier sistema.'
-  },
+  { id: 'clase-teo-1-1', classNumber: 'Teorema 1.1' },
 
   { id: 'def-clasificacion-sel', classNumber: 'Teorema 1.2', note: 'En tu cuaderno: Teorema 1.2 (11-SEP-26). En el cuaderno anterior aparecía solo como “Teorema 1”.' },
   { id: 'clase-teo-1-3', classNumber: 'Teorema 1.3' },
@@ -1852,7 +1911,9 @@ const CLASS_ORDER = [
   { id: 'teo-1-32', classNumber: 'Teorema 2.17' },
   { id: 'teo-1-34', classNumber: 'Teorema 2.18' },
   { id: 'clase-campos', classNumber: 'Campos de números' },
+  { id: 'ax-campo', classNumber: 'Axiomas de campo' },
   { id: 'def-espacio-vectorial', classNumber: 'Espacios vectoriales' },
+  { id: 'ax-espacio-vectorial', classNumber: 'Axiomas de espacio vectorial' },
   { id: 'teo-2-1', classNumber: 'Teorema 2.19' },
   { id: 'teo-2-2', classNumber: 'Teorema 2.20' },
   { id: 'clase-teo-2-21', classNumber: 'Teorema 2.21' },
@@ -1880,6 +1941,13 @@ const CLASS_ORDERED = (() => {
   return { seen, pending };
 })();
 
+const TYPE_FILTERS = [
+  { id: 'ALL', label: 'Todo' },
+  { id: 'Teorema', label: 'Teoremas' },
+  { id: 'Definición', label: 'Definiciones' },
+  { id: 'Axioma', label: 'Axiomas' }
+];
+
 const DOCUMENTS = [
   { id: 'ALL', label: 'Todos' },
   { id: 'AL 1.pdf', label: 'AL 1' },
@@ -1887,7 +1955,7 @@ const DOCUMENTS = [
   { id: 'AL 3.pdf', label: 'AL 3' },
   { id: 'AL 4.pdf', label: 'AL 4' },
   { id: 'AL 5.pdf', label: 'AL 5' },
-  { id: 'Cuaderno', label: 'Cuaderno (vistos en clase)' }
+  { id: 'Cuaderno', label: 'Vistos en clase' }
 ];
 
 
@@ -2824,6 +2892,7 @@ function AlgebraTheoremFinder() {
   const [selectedType, setSelectedType] = useState('ALL');
   const [selectedId, setSelectedId] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const [personalNotes, setPersonalNotes] = usePersistentState('algebra_notes', {});
 
@@ -2967,6 +3036,16 @@ function AlgebraTheoremFinder() {
   const bgSubtle = darkMode ? 'bg-slate-800/60 border-slate-700' : 'bg-slate-50 border-slate-200';
   const textMuted = darkMode ? 'text-slate-400' : 'text-slate-500';
   const accentText = darkMode ? 'text-blue-400' : 'text-blue-700';
+  const sideLabel = `px-3 pb-1.5 text-[11px] font-bold uppercase tracking-wider ${textMuted}`;
+  const sideItem = (active, tone = 'blue') =>
+    `flex items-center gap-2 text-left px-3 py-2 rounded-xl text-sm font-semibold transition-colors ${
+      active
+        ? `${tone === 'emerald' ? 'bg-emerald-600' : 'bg-blue-700'} text-white shadow-sm`
+        : darkMode
+        ? 'text-slate-300 hover:bg-slate-800'
+        : 'text-slate-600 hover:bg-blue-50 hover:text-blue-700'
+    }`;
+
   const chip = (active) =>
     `px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
       active
@@ -2985,7 +3064,7 @@ function AlgebraTheoremFinder() {
             <span className={`${size} rounded-md font-bold bg-emerald-600 text-white`}>
               Clase: {info.classNumber}
             </span>
-            {item.sourceFile !== 'Cuaderno' && (
+            {item.sourceFile !== 'Cuaderno' && item.number !== info.classNumber && (
               <span className={`${size} rounded-md font-semibold bg-blue-600/10 ${accentText}`}>
                 Diap.: {item.number}
               </span>
@@ -3263,7 +3342,7 @@ function AlgebraTheoremFinder() {
     <div className={`min-h-screen ${bgMain}`}>
       {/* ENCABEZADO */}
       <header className={`sticky top-0 z-30 border-b backdrop-blur ${darkMode ? 'bg-slate-950/85 border-slate-800' : 'bg-white/85 border-slate-200'}`}>
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-blue-800 text-white flex items-center justify-center font-bold shrink-0">
               A⁻¹
@@ -3307,13 +3386,93 @@ function AlgebraTheoremFinder() {
         </div>
       </header>
 
-      <main className={`${activeTab === 'calc' ? 'max-w-6xl' : 'max-w-5xl'} mx-auto px-4 sm:px-6 py-6 space-y-5 pb-16`}>
+      <main className={`max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-5 pb-16`}>
         {activeTab === 'theorems' && (
-          <>
-            {/* BUSCADOR + ORDEN */}
-            <section className={`rounded-2xl border p-4 sm:p-5 space-y-4 ${bgCard}`}>
+          <div className="grid lg:grid-cols-[230px_1fr] gap-5 items-start">
+            {/* BARRA IZQUIERDA: ORDEN Y FILTROS */}
+            <aside className={`rounded-2xl border p-3 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto ${bgCard}`}>
+              <button
+                onClick={() => setFiltersOpen(!filtersOpen)}
+                className="lg:hidden w-full flex items-center justify-between px-3 py-2 text-sm font-semibold"
+              >
+                <span>
+                  {orderMode === 'class' ? 'Orden de clase' : 'Orden de diapositivas'}
+                  {hasFilters && <span className={`ml-2 text-xs ${accentText}`}>· con filtros</span>}
+                </span>
+                <span className={`text-xs ${accentText}`}>{filtersOpen ? 'Ocultar' : 'Orden y filtros'}</span>
+              </button>
+
+              <div className={`${filtersOpen ? 'block' : 'hidden'} lg:block space-y-4`}>
+                <div>
+                  <p className={sideLabel}>Orden</p>
+                  <nav className="flex flex-wrap gap-1 lg:flex-col lg:flex-nowrap">
+                    <button onClick={() => setOrderMode('slides')} className={sideItem(orderMode === 'slides')}>
+                      <Presentation className="w-4 h-4" />
+                      Diapositivas
+                    </button>
+                    <button onClick={() => setOrderMode('class')} className={sideItem(orderMode === 'class', 'emerald')}>
+                      <NotebookPen className="w-4 h-4" />
+                      Clase (cuaderno)
+                    </button>
+                  </nav>
+                </div>
+
+                <div>
+                  <p className={sideLabel}>Tipo</p>
+                  <nav className="flex flex-wrap gap-1 lg:flex-col lg:flex-nowrap">
+                    {TYPE_FILTERS.map((t) => (
+                      <button key={t.id} onClick={() => setSelectedType(t.id)} className={sideItem(selectedType === t.id)}>
+                        {t.label}
+                      </button>
+                    ))}
+                  </nav>
+                </div>
+
+                <div>
+                  <p className={sideLabel}>Documento</p>
+                  <nav className="flex flex-wrap gap-1 lg:flex-col lg:flex-nowrap">
+                    {DOCUMENTS.map((d) => (
+                      <button key={d.id} onClick={() => setSelectedDoc(d.id)} className={sideItem(selectedDoc === d.id)}>
+                        {d.label}
+                      </button>
+                    ))}
+                  </nav>
+                </div>
+
+                <div>
+                  <p className={sideLabel}>Tema</p>
+                  <select
+                    value={selectedCategory}
+                    onChange={(e) => setSelectedCategory(e.target.value)}
+                    className={`w-full rounded-xl border px-3 py-2 text-sm font-semibold ${bgSubtle}`}
+                  >
+                    {CATEGORIES.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className={`pt-3 border-t flex flex-col gap-1 ${darkMode ? 'border-slate-800' : 'border-slate-200'}`}>
+                  <button onClick={() => setCompact(!compact)} className={sideItem(false)}>
+                    {compact ? <LayoutList className="w-4 h-4" /> : <Rows3 className="w-4 h-4" />}
+                    {compact ? 'Vista detallada' : 'Vista compacta'}
+                  </button>
+                  {hasFilters && (
+                    <button onClick={resetFilters} className={sideItem(false)}>
+                      <RotateCcw className="w-4 h-4" />
+                      Quitar filtros
+                    </button>
+                  )}
+                </div>
+              </div>
+            </aside>
+
+            {/* ÁREA PRINCIPAL: BUSCADOR Y FICHAS */}
+            <div className="space-y-5 min-w-0">
               <div className="relative">
-                <Search className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 ${textMuted}`} />
+                <Search className={`w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 ${textMuted}`} />
                 <input
                   ref={searchRef}
                   type="text"
@@ -3322,8 +3481,8 @@ function AlgebraTheoremFinder() {
                   onKeyDown={(e) => {
                     if (e.key === 'Escape') setSearchQuery('');
                   }}
-                  placeholder='Busca "1.31", "Cramer", "transpuesta", "det(A)"...'
-                  className={`w-full rounded-xl border pl-10 pr-20 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${bgSubtle}`}
+                  placeholder='Busca "1.31", "Cramer", "axiomas", "det(A)"...'
+                  className={`w-full rounded-2xl border pl-11 pr-12 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${bgCard}`}
                 />
                 {searchQuery ? (
                   <button
@@ -3340,113 +3499,34 @@ function AlgebraTheoremFinder() {
                 )}
               </div>
 
-              {/* Botón de orden */}
-              <div className={`flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border ${bgSubtle}`}>
-                <div className="flex items-center gap-2 text-xs">
-                  <ArrowUpDown className="w-4 h-4 text-blue-600" />
-                  <span className="font-semibold">Orden:</span>
-                  <div className={`inline-flex p-0.5 rounded-lg border ${bgCard}`}>
-                    <button
-                      onClick={() => setOrderMode('slides')}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-semibold transition-colors ${
-                        orderMode === 'slides' ? 'bg-blue-700 text-white' : textMuted
-                      }`}
-                    >
-                      <Presentation className="w-3.5 h-3.5" />
-                      Diapositivas
-                    </button>
-                    <button
-                      onClick={() => setOrderMode('class')}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-semibold transition-colors ${
-                        orderMode === 'class' ? 'bg-emerald-600 text-white' : textMuted
-                      }`}
-                    >
-                      <NotebookPen className="w-3.5 h-3.5" />
-                      Clase (cuaderno)
-                    </button>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setCompact(!compact)}
-                  className={`inline-flex items-center gap-1.5 text-xs font-semibold ${textMuted} hover:text-blue-600`}
-                >
-                  {compact ? <LayoutList className="w-4 h-4" /> : <Rows3 className="w-4 h-4" />}
-                  {compact ? 'Vista detallada' : 'Vista compacta'}
-                </button>
-              </div>
-
-              {/* Filtros */}
-              <div className="space-y-2.5">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className={`text-xs w-20 ${textMuted}`}>Documento</span>
-                  {DOCUMENTS.map((d) => (
-                    <button key={d.id} onClick={() => setSelectedDoc(d.id)} className={chip(selectedDoc === d.id)}>
-                      {d.label}
-                    </button>
-                  ))}
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className={`text-xs w-20 ${textMuted}`}>Tipo</span>
-                  {[
-                    { id: 'ALL', label: 'Todo' },
-                    { id: 'Teorema', label: 'Teoremas' },
-                    { id: 'Definición', label: 'Definiciones' }
-                  ].map((t) => (
-                    <button key={t.id} onClick={() => setSelectedType(t.id)} className={chip(selectedType === t.id)}>
-                      {t.label}
-                    </button>
-                  ))}
-                  <span className={`text-xs ml-2 ${textMuted}`}>Tema</span>
-                  <select
-                    value={selectedCategory}
-                    onChange={(e) => setSelectedCategory(e.target.value)}
-                    className={`rounded-lg border px-2 py-1.5 text-xs font-semibold ${bgSubtle}`}
-                  >
-                    {CATEGORIES.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </section>
-
-            <div className="flex items-center justify-between text-xs px-1">
-              <span className={textMuted}>
+              <p className={`text-xs px-1 ${textMuted}`}>
                 <strong>{totalShown}</strong> de {SLIDE_ORDERED.length} fichas
-              </span>
-              {hasFilters && (
-                <button onClick={resetFilters} className={`inline-flex items-center gap-1 font-semibold ${accentText}`}>
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  Quitar filtros
-                </button>
+              </p>
+
+              {totalShown === 0 ? (
+                <div className={`rounded-2xl border p-10 text-center ${bgCard}`}>
+                  <p className="font-semibold text-sm mb-1">Sin resultados</p>
+                  <p className={`text-xs ${textMuted}`}>
+                    Prueba con palabras más generales como “inversa”, “determinante”, “subespacio” o “base”.
+                  </p>
+                </div>
+              ) : (
+                sections.map((section) => (
+                  <section key={section.key} className="space-y-3">
+                    <div className="flex items-baseline justify-between gap-3 px-1 pt-1">
+                      <h2 className="text-sm font-bold uppercase tracking-wider">{section.title}</h2>
+                      <span className={`text-xs ${textMuted}`}>
+                        {section.subtitle} · {section.items.length}
+                      </span>
+                    </div>
+                    <div className={compact ? 'grid sm:grid-cols-2 gap-3' : 'space-y-3'}>
+                      {section.items.map(renderTheoremCard)}
+                    </div>
+                  </section>
+                ))
               )}
             </div>
-
-            {totalShown === 0 ? (
-              <div className={`rounded-2xl border p-10 text-center ${bgCard}`}>
-                <p className="font-semibold text-sm mb-1">Sin resultados</p>
-                <p className={`text-xs ${textMuted}`}>
-                  Prueba con palabras más generales como “inversa”, “determinante”, “subespacio” o “base”.
-                </p>
-              </div>
-            ) : (
-              sections.map((section) => (
-                <section key={section.key} className="space-y-3">
-                  <div className="flex items-baseline justify-between gap-3 px-1 pt-2">
-                    <h2 className="text-sm font-bold uppercase tracking-wider">{section.title}</h2>
-                    <span className={`text-xs ${textMuted}`}>
-                      {section.subtitle} · {section.items.length}
-                    </span>
-                  </div>
-                  <div className={compact ? 'grid sm:grid-cols-2 gap-3' : 'space-y-3'}>
-                    {section.items.map(renderTheoremCard)}
-                  </div>
-                </section>
-              ))
-            )}
-          </>
+          </div>
         )}
 
         {activeTab === 'calc' && (
