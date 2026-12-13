@@ -2863,18 +2863,6 @@ function MatrixCalculator({ darkMode, bgCard, bgSubtle, textMuted, accentText, o
         <section className={`rounded-2xl border p-4 sm:p-6 space-y-4 ${bgCard}`}>
           <div className="flex items-center justify-between gap-3">
             <h3 className="text-sm font-bold uppercase tracking-wider">Resultado</h3>
-            {result.matrix && (
-              <div className="flex flex-wrap gap-2">
-                {(
-                  <button
-                    onClick={() => setA(result.matrix.map((r) => r.map((x) => x.toString())))}
-                    className={`px-3 py-1.5 rounded-xl border text-xs font-semibold ${bgSubtle} hover:border-blue-500`}
-                  >
-                    Usar como A
-                  </button>
-                )}
-              </div>
-            )}
           </div>
 
           {result.error ? (

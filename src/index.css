@@ -2,7 +2,21 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* Evita que algo más ancho que la pantalla ensanche la página en el celular */
+  overflow-x: hidden;
 }
 body {
   margin: 0;
+  max-width: 100%;
+}
+
+/* En iPhone, Safari hace zoom al tocar un campo con letra menor a 16 px.
+   Con 16 px en pantallas chicas la página ya no cambia de escala. */
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }
