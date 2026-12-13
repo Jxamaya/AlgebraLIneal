@@ -3462,8 +3462,7 @@ function AlgebraTheoremFinder() {
               A⁻¹
             </div>
             <div className="min-w-0">
-              <h1 className="font-bold text-base sm:text-lg tracking-tight leading-none">ALGE-BRA</h1>
-              <p className={`text-xs mt-0.5 truncate ${textMuted}`}>Buscador de teoremas · AL 1 – AL 5 · ESCOM-IPN</p>
+              <h1 className="font-bold text-base sm:text-lg tracking-tight leading-none">Álgebra Lineal</h1>
             </div>
           </div>
           <nav className="flex items-center gap-1">
